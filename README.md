@@ -44,7 +44,7 @@ trademark of Google LLC.
   Auto plays into the car's media input, whose volume goes down to 0 like the
   radio's; the default input stops at 25
   ([NBT-AAD #181](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/issues/181)).
-  Not yet tried in a car with Android Auto.
+  Confirmed in a car with Android Auto.
 - **The phone app beside Android Auto:** it reuses Android Auto's car Wi-Fi,
   so managing the car never drops Android Auto's connection (confirmed over
   Wi-Fi Direct).
