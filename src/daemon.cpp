@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -203,6 +204,8 @@ bool Daemon::running(int* status) {
   pid_ = -1;
   return false;
 }
+
+bool Daemon::signal(int sig) { return pid_ > 0 && kill(pid_, sig) == 0; }
 
 int Daemon::stop() {
   if (pid_ <= 0) return -1;

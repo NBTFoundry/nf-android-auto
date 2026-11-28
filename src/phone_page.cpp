@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+#include "phone_page.hpp"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "aad_version.h" /* generated from the pinned daemon (Makefile) */
+#include "nbt/app/log.hpp"
+
+namespace aa {
+
+const char* wifi_text(const char* setting) {
+  return setting && !strcmp(setting, "carplay") ? "CarPlay hotspot" : "Wi-Fi Direct";
+}
+
+const char* usb_text(const char* setting) {
+  return setting && !strcmp(setting, "on") ? "on" : "off";
+}
+
+const char* aad_version() { return NF_AA_AAD_VERSION; }
+
+PhonePage::PhonePage() {}
+
+bool PhonePage::init() { return page_.init(); }
+
+void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool restarting) {
+  if (!page_.available()) return;
+  char line[NBT_COMPANION_TEXT_MAX + 1];
+  page_.begin();
+  page_.title("Android Auto");
+  page_.text(restarting ? "Restarting Android Auto" : state);
+  snprintf(line, sizeof(line), "Wi-Fi network: %s", wifi_text(settings.get("wifi", "direct")));
+  page_.text(line);
+  snprintf(line, sizeof(line), "Over USB: %s", usb_text(settings.get("usb", "off")));
+  page_.text(line);
+  snprintf(line, sizeof(line), "NBT-AAD %s", aad_version());
+  page_.text(line);
+  if (!restarting) page_.button("restart", "Restart Android Auto");
+  (void)page_.publish();
+}
+
+bool PhonePage::restart_requested() {
+  nbt::app::Companion::Event event;
+  bool restart = false;
+  while (page_.available() && page_.next(&event)) {
+    nbt::app::log_info("phone: %s", event.id);
+    restart = restart || !strcmp(event.id, "restart");
+  }
+  return restart;
+}
+
+}  // namespace aa

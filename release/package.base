@@ -2,8 +2,9 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.6 (NBT Manager with bridge 1.6), `status` (README, "Status": the
-# menu label) and, optional, what NBT-AAD's iDrive plugin did
+# Bridge 1.9 (NBT Manager 0.4.0 or newer), `status` (README, "Status": the
+# menu label), optional `companion` (the page in the phone app,
+# src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
 # (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
 # state while Android Auto is on screen), `car-data` (the plugin's car data:
 # src/protocol.hpp's kCds* names, in that order) and `net` (TCP 5277, the
@@ -16,10 +17,10 @@ android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.6
+1.9
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net
+status,hold,car-data,net,companion
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net

@@ -42,6 +42,9 @@ class Daemon {
   /* "quit", then SIGTERM after 3 s and SIGKILL after 10 s, as iDrive's
    * Force Stop did. Returns the wait status, or -1. */
   int stop();
+  /* Sends `sig` to it without waiting (a restart that keeps the heartbeats
+   * going: "quit", then SIGTERM and SIGKILL on stop()'s schedule). */
+  bool signal(int sig);
   /* Asks whatever daemon answers to quit, and waits up to `timeout_ms` for
    * the port to go quiet. */
   bool quit_answering(unsigned timeout_ms);

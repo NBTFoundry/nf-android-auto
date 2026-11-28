@@ -25,10 +25,14 @@ AAD_ROOT := third_party/nbt-aad
 AAD_DIR := $(AAD_ROOT)/milestone-7
 
 # --- The adapter ---
-LIB_SRC := src/daemon.cpp src/daemon_bridge.cpp src/daemon_log.cpp src/daemon_settings.cpp src/daemon_status.cpp
+LIB_SRC := src/daemon.cpp src/daemon_bridge.cpp src/daemon_log.cpp src/daemon_settings.cpp \
+	src/daemon_status.cpp src/phone_page.cpp
 APP_SRC := $(LIB_SRC) src/main.cpp
+GEN_DIR := $(BUILD_DIR)/gen
+# The NBT-AAD version the pin builds (its NBT_AAD_BUILD), for the phone page.
+AAD_VERSION_H := $(GEN_DIR)/aad_version.h
 # NBT-AAD's own car-data reader (rhmiapp/cds_parse.hpp, PolyForm NC like the package).
-APP_INC := $(NBT_SDK_INC) -Isrc -I$(AAD_DIR)/rhmiapp
+APP_INC := $(NBT_SDK_INC) -Isrc -I$(GEN_DIR) -I$(AAD_DIR)/rhmiapp
 APP_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti $(CXXFLAGS)
 objs = $(patsubst %.cpp,$(OBJ_DIR)/$(1)/%.o,$(2))
 # Each kind of object rebuilds when its compile command changes (the SDK's
@@ -55,6 +59,12 @@ ASAN_FLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 	qnx-check package package-args notice clean
 
 all: host test
+
+$(AAD_VERSION_H): $(AAD_DIR)/src/main.cpp tools/aad_version.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/aad_version.py $< $@
+
+$(foreach kind,host asan qnx,$(OBJ_DIR)/$(kind)/src/phone_page.o): $(AAD_VERSION_H)
 
 # --- Host (Linux): the adapter with a fake daemon appended ---
 $(OBJ_DIR)/host/%.o: %.cpp $(call stamp,host)

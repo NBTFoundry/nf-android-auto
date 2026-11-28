@@ -49,6 +49,9 @@ trademark of Google LLC.
   so managing the car never drops Android Auto's connection (confirmed over
   Wi-Fi Direct).
 - **Settings, logs and crash reports in the phone app.**
+- **A page in the phone app** (Car › Android Auto › Phone page): the
+  connection, the Wi-Fi network and USB settings, the NBT-AAD version, and
+  Restart Android Auto.
 
 ## Status
 
@@ -58,14 +61,14 @@ under Android Auto, steps aside for the reverse camera, park assist, camera
 views and screens the car opens, keeps Android Auto during calls, feeds the
 daemon its car data and has the manager open its port in the packet filter;
 see [docs/upstream-interface.md](docs/upstream-interface.md). The package
-declares bridge 1.6 and carries what the phone app shows before an install
-(the NBT-AAD version, the project, its licence and notice), so it needs NBT
-Manager 0.3.1 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+declares bridge 1.9 for its phone page and carries what the phone app shows
+before an install (the NBT-AAD version, the project, its licence and notice),
+so it needs NBT Manager 0.4.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid
 flowchart LR
-  MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net"| AD["adapter<br/>nbt-android-auto"]
+  MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
   AD -->|"spawn · settings as NBT_* · flags"| AAD["NBT-AAD daemon<br/>(v1.9.120 + S1, S5)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
 ```

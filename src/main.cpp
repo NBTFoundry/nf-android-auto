@@ -7,6 +7,7 @@
 // daemon answers its control port, "show" for the manager's bring-to-front,
 // the daemon's status as the menu label, and a stop the way iDrive's Force
 // Stop did. The daemon itself is NBT-AAD, unmodified (docs/upstream-interface.md).
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/wait.h>
@@ -20,6 +21,7 @@
 #include "nbt/app/clock.hpp"
 #include "nbt/app/lifecycle.hpp"
 #include "nbt/app/log.hpp"
+#include "phone_page.hpp"
 #include "protocol.hpp"
 
 using nbt::app::Lifecycle;
@@ -33,6 +35,12 @@ const unsigned kPingEveryMs = 2000;
 const unsigned kPingTimeoutMs = 500;
 const int kPingMissesMax = 3; /* then the daemon is taken as hung */
 const unsigned kLoopMs = 100;
+/* A restart from the phone: "quit", SIGTERM, SIGKILL as Daemon::stop()
+ * does, then the new daemon's first answer, all without missing a
+ * heartbeat. */
+const unsigned kRestartTermMs = 3000;
+const unsigned kRestartKillMs = 10000;
+const unsigned kRestartAnswerMs = 10000;
 
 /* The manager's health check: the daemon loads here, nothing else is touched
  * (no Bluetooth, Wi-Fi, firewall or screen). */
@@ -80,17 +88,84 @@ const aa::DaemonState* own_state(const aa::Daemon& daemon, aa::DaemonState* stat
   return aa::read_state(state) && state->pid == daemon.pid() ? state : NULL;
 }
 
+/* A restart the phone asked for, step by step from the main loop. */
+struct Restart {
+  enum Step { kNone, kStopping, kStarting } step;
+  uint64_t since_ms;
+  bool termed, killed;
+};
+
+/* One step of a restart; false when the new daemon cannot start or answer. */
+bool restart_step(Restart& r, aa::Daemon& daemon, char* const* env, uint64_t now) {
+  int status = 0;
+  if (r.step == Restart::kStopping) {
+    if (daemon.running(&status)) {
+      if (!r.termed && now - r.since_ms >= kRestartTermMs) r.termed = daemon.signal(SIGTERM);
+      if (!r.killed && now - r.since_ms >= kRestartKillMs) r.killed = daemon.signal(SIGKILL);
+      return true;
+    }
+    log_info("restart: daemon stopped, status 0x%x", static_cast<unsigned>(status));
+    if (!daemon.start(env)) return false;
+    r.step = Restart::kStarting;
+    r.since_ms = now;
+    return true;
+  }
+  if (!daemon.running(&status)) {
+    log_info("restart: daemon ended while starting, status 0x%x", static_cast<unsigned>(status));
+    return false;
+  }
+  if (daemon.ping(kPingTimeoutMs)) {
+    log_info("restart: daemon answers");
+    r.step = Restart::kNone;
+    return true;
+  }
+  if (now - r.since_ms >= kRestartAnswerMs) {
+    log_info("restart: daemon did not answer within %u ms", kRestartAnswerMs);
+    return false;
+  }
+  return true;
+}
+
 /* The started daemon, until it ends or the manager stops the application. */
-int watch(Lifecycle& lc, aa::Daemon& daemon) {
+int watch(Lifecycle& lc, aa::Daemon& daemon, char* const* env) {
   if (!await_answer(lc, daemon) || !lc.send_ready()) {
     daemon.stop();
     return 1;
   }
   aa::DaemonBridge bridge;
   bridge.init(lc, monotonic_ms());
+  aa::PhonePage phone;
+  log_info("phone page %s", phone.init() ? "on" : "off");
+  Restart restart = {Restart::kNone, 0, false, false};
   int misses = 0;
   uint64_t last_ping = monotonic_ms();
   while (!lc.stopping()) {
+    const bool restarting = restart.step != Restart::kNone;
+    phone.show(aa::current_status_label("Starting"), lc.settings(), restarting);
+    if (phone.restart_requested() && !restarting) {
+      log_info("phone: restarting Android Auto");
+      bridge.poll(lc, daemon, NULL, monotonic_ms()); /* releases the hold */
+      daemon.send(aa::kQuit);
+      restart.step = Restart::kStopping;
+      restart.since_ms = monotonic_ms();
+      restart.termed = restart.killed = false;
+      continue;
+    }
+    if (restarting) {
+      const uint64_t now = monotonic_ms();
+      lc.tick(now, "Restarting", NULL);
+      if (!restart_step(restart, daemon, env, now)) {
+        daemon.stop();
+        return 1;
+      }
+      if (restart.step == Restart::kNone) {
+        misses = 0;
+        last_ping = monotonic_ms();
+      } else {
+        usleep(kLoopMs * 1000);
+      }
+      continue;
+    }
     int status = 0;
     if (!daemon.running(&status)) {
       log_info("daemon ended, status 0x%x", static_cast<unsigned>(status));
@@ -141,7 +216,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     log_info("native audio: io-amp input %s", input);
   }
   if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
-  const int rc = watch(lc, daemon);
+  const int rc = watch(lc, daemon, settings.env);
   aa::copy_daemon_log(); /* what it did, for the log the phone app shares */
   return rc;
 }

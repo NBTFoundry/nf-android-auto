@@ -81,7 +81,8 @@ class AdapterTest(unittest.TestCase):
             time.sleep(0.05)
         return predicate()
 
-    def launch(self, mode="", launch="user", settings=None, extra_env=None, extra_fds=()):
+    def launch(self, mode="", launch="user", settings=None, extra_env=None, extra_fds=(),
+               page=False):
         ready_r, ready_w = self.track(*os.pipe())
         # The status channel is a file the application rewrites in place.
         self.status_path = os.path.join(self.tmp, "status")
@@ -97,8 +98,18 @@ class AdapterTest(unittest.TestCase):
         for key, value in (settings or {}).items():
             env["NBT_SETTING_" + key.upper()] = value
         env.update(extra_env or {})
+        command = [APP, "--ready-fd", str(ready_w), "--lease-fd", str(lease)]
+        if page:  # the phone page as descriptor 11, as the host gives it
+            self.page_path = os.path.join(self.tmp, "page")
+            self.events_path = os.path.join(self.tmp, "events")
+            self.sequence, self.event_lines = 0, []
+            open(self.page_path, "wb").close()
+            env.update({"NBT_BRIDGE": "1.9", "NBT_BRIDGE_CAPS": "status,companion",
+                        "NBT_COMPANION_FD": "11", "NBT_COMPANION_EVENTS": self.events_path,
+                        "NF_AA_TEST_PAGE": self.page_path})
+            command = ["bash", "-c", 'exec "$0" "$@" 11<>"$NF_AA_TEST_PAGE"', *command]
         proc = subprocess.Popen(
-            [APP, "--ready-fd", str(ready_w), "--lease-fd", str(lease)],
+            command,
             env=env, pass_fds=(ready_w, lease, status_w) + tuple(extra_fds),
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.procs.append(proc)
@@ -379,6 +390,88 @@ class AdapterTest(unittest.TestCase):
             lines = f.read().split("\n")
         self.assertEqual(lines[lines.index("--bridge-cds") + 1], ",".join(names))
         self.assertEqual(lines[lines.index("--bridge-net") + 1], "tcp:5277@uap0+wfd0")
+
+    # ---- the phone page (src/phone_page.cpp) ----
+
+    def page(self):
+        with open(self.page_path) as f:
+            return f.read()
+
+    def tap(self, widget, value=""):
+        """The phone's tap, as NBT Manager's worker writes it."""
+        self.sequence += 1
+        self.event_lines = (self.event_lines + ["%d\t%s\t%s\n" % (self.sequence, widget, value)])[-16:]
+        with open(self.events_path + ".new", "w") as f:
+            f.write("".join(self.event_lines))
+        os.rename(self.events_path + ".new", self.events_path)
+
+    def heartbeats_through(self, ready_r, predicate, timeout):
+        """Reads heartbeats (at most 3 s apart) until `predicate` holds."""
+        deadline = time.monotonic() + timeout
+        while not predicate():
+            self.assertLess(time.monotonic(), deadline)
+            self.assertEqual(read_byte(ready_r, 3), b"R", "a heartbeat was missed")
+
+    def test_phone_page_shows_the_connection_and_restarts_android_auto(self):
+        proc, ready_r = self.launch(mode="connected", settings={"wifi": "carplay", "usb": "on"},
+                                    page=True)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        self.assertTrue(self.wait_for(lambda: "Connected (Wi-Fi)" in self.page()), self.page())
+        page = self.page()
+        self.assertIn("title\tAndroid Auto\n", page)
+        self.assertIn("text\tConnected (Wi-Fi)\n", page)
+        self.assertIn("text\tWi-Fi network: CarPlay hotspot\n", page)
+        self.assertIn("text\tOver USB: on\n", page)
+        self.assertRegex(page, r"text\tNBT-AAD \d+\.\d+")
+        self.assertIn("button\trestart\tRestart Android Auto\n", page)
+        old_pid = self.records("start")[0]["pid"]
+        # The daemon never sees the page's descriptor.
+        self.assertNotIn(self.page_path, [os.readlink("/proc/%d/fd/%s" % (old_pid, fd))
+                                          for fd in os.listdir("/proc/%d/fd" % old_pid)])
+
+        self.tap("restart")
+        self.heartbeats_through(ready_r, lambda: len(self.records("start")) == 2, 10)
+        self.assertIn({"event": "word", "word": "quit"}, self.records())
+        new = self.records("start")[1]
+        self.assertNotEqual(new["pid"], old_pid)
+        self.assertEqual(new["env"], self.records("start")[0]["env"])  # the same settings
+        self.assertTrue(self.wait_for(lambda: "button\trestart\t" in self.page()), self.page())
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("phone: restarting Android Auto", out)
+        self.assertIn("restart: daemon answers", out)
+
+    def test_restart_kills_a_daemon_that_ignores_quit(self):
+        proc, ready_r = self.launch(mode="stubborn", page=True)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        old_pid = self.records("start")[0]["pid"]
+        self.tap("restart")
+        self.assertTrue(self.wait_for(lambda: "Restarting Android Auto" in self.page()))
+        self.assertNotIn("button\trestart", self.page())
+        self.heartbeats_through(ready_r, lambda: len(self.records("start")) == 2, 15)
+        self.assertNotEqual(self.records("start")[1]["pid"], old_pid)
+        self.assertFalse(os.path.exists("/proc/%d" % old_pid) and
+                         open("/proc/%d/stat" % old_pid).read().split()[2] != "Z")
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc, timeout=30)
+        self.assertEqual(code, 0, out)
+
+    def test_no_page_without_companion(self):
+        proc, ready_r = self.launch(mode="connected")
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("phone page off", out)
+
+    def test_package_declares_bridge_19_and_its_page(self):
+        root = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(root, "release", "package.args")) as f:
+            lines = f.read().split("\n")
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.9")
+        self.assertEqual(lines[lines.index("--bridge-optional") + 1],
+                         "status,hold,car-data,net,companion")
 
 
 if __name__ == "__main__":
