@@ -36,6 +36,20 @@ Not affiliated with or endorsed by BMW AG, BlackBerry Limited, Toyota, Google or
 NBT-AAD's authors. QNX is a trademark of BlackBerry Limited; Android Auto is a
 trademark of Google LLC.
 
+## What it adds to NBT-AAD
+
+- **Installed and updated from the phone:** signed packages, a health check
+  after each update, and a rollback when a version does not start.
+- **Volume down to 0:** with NBT Manager's Native audio on Media source, Android
+  Auto plays into the car's media input, whose volume goes down to 0 like the
+  radio's; the default input stops at 25
+  ([NBT-AAD #181](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/issues/181)).
+  Not yet tried in a car with Android Auto.
+- **The phone app beside Android Auto:** it reuses Android Auto's car Wi-Fi,
+  so managing the car never drops Android Auto's connection (confirmed over
+  Wi-Fi Direct).
+- **Settings, logs and crash reports in the phone app.**
+
 ## Status
 
 **A test build, not for use while driving.** With NBT Manager's bridge 1.6
