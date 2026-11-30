@@ -32,7 +32,87 @@ char put(const char* buf, size_t n, FILE* out, char last) {
   return buf[n - 1];
 }
 
+/* The lines of one kind, newest last, in at most `size` bytes: the oldest
+ * go when a new one needs their room. */
+struct Kept {
+  char* buf;
+  size_t size, used;
+
+  void add(const char* line, size_t n) {
+    if (n + 1 > size) return;
+    while (used + n + 1 > size) {  // drop the oldest line
+      const char* end = static_cast<const char*>(memchr(buf, '\n', used));
+      const size_t gone = end ? static_cast<size_t>(end - buf) + 1 : used;
+      memmove(buf, buf + gone, used - gone);
+      used -= gone;
+    }
+    memcpy(buf + used, line, n);
+    buf[used + n] = '\n';
+    used += n + 1;
+  }
+};
+
+bool starts(const char* line, size_t n, const char* prefix) {
+  const size_t p = strlen(prefix);
+  return n >= p && memcmp(line, prefix, p) == 0;
+}
+
+/* The volume, the connections and the inputs: every one matters. */
+bool sound_line(const char* line, size_t n) {
+  static const char* const kPrefixes[] = {
+      "[Knob] VOLUME",   "[Volume]",      "[AudioRoute]",   "[BtAudio]",        "[Speech]",
+      "[A2I]",           "[Main] audio",  "[Browser] conn", "[Browser] output", "[Browser] rel",
+      "[Browser] build", "[Browser] A2I", "[Browser] audio"};
+  for (size_t i = 0; i < sizeof(kPrefixes) / sizeof(kPrefixes[0]); ++i) {
+    if (starts(line, n, kPrefixes[i])) return true;
+  }
+  return false;
+}
+
+/* The counts the daemon prints every ten seconds while it plays. */
+bool count_line(const char* line, size_t n) {
+  return starts(line, n, "[Browser] gaps") || starts(line, n, "[Browser] mixer timing") ||
+         starts(line, n, "[Browser] media drift") || starts(line, n, "[Browser] blocks") ||
+         starts(line, n, "[Feature] underflow");
+}
+
 }  // namespace
+
+bool copy_log_sound(const char* path, FILE* out) {
+  static char sound[kLogSoundBytes], counts[kLogCountBytes], chunk[16 * 1024], line[1024];
+  const int fd = open(path, O_RDONLY);
+  if (fd < 0) return false;
+  Kept kept_sound = {sound, sizeof(sound), 0}, kept_counts = {counts, sizeof(counts), 0};
+  size_t length = 0;
+  for (;;) {
+    const ssize_t got = read(fd, chunk, sizeof(chunk));
+    if (got <= 0) break;
+    for (ssize_t i = 0; i < got; ++i) {
+      const char c = chunk[i];
+      if (c != '\n') {
+        if (length < sizeof(line)) line[length++] = c;  // cut: its beginning says what it is
+        continue;
+      }
+      if (sound_line(line, length)) {
+        kept_sound.add(line, length);
+      } else if (count_line(line, length)) {
+        kept_counts.add(line, length);
+      }
+      length = 0;
+    }
+  }
+  close(fd);
+  if (!kept_sound.used && !kept_counts.used) return false;
+  fprintf(out, "---- sound and volume in %s: the last of each ----\n", path);
+  fwrite(sound, 1, kept_sound.used, out);
+  if (kept_counts.used) {
+    fprintf(out, "---- its last sound counts ----\n");
+    fwrite(counts, 1, kept_counts.used, out);
+  }
+  fprintf(out, "---- end of sound and volume ----\n");
+  fflush(out);
+  return true;
+}
 
 bool copy_log_ends(const char* path, FILE* out, size_t head, size_t tail) {
   static char buf[kLogHeadBytes + kLogTailBytes];
@@ -76,7 +156,7 @@ void copy_daemon_log() {
   if (snprintf(path, sizeof(path), "%s/%s", shmem_dir(), kLogFile) >=
       static_cast<int>(sizeof(path)))
     return;
-  copy_log_ends(path, stdout);
+  if (copy_log_ends(path, stdout)) (void)copy_log_sound(path, stdout);
 }
 
 }  // namespace aa

@@ -20,7 +20,18 @@ const size_t kLogTailBytes = 16 * 1024;
 bool copy_log_ends(const char* path, FILE* out, size_t head = kLogHeadBytes,
                    size_t tail = kLogTailBytes);
 
-/* copy_log_ends of the daemon's log, to standard output. */
+/* What the two ends leave out of a long run, and a sound problem needs: the
+ * car's volume as the daemon followed it (level, floor, the source it
+ * belongs to), every audio connection built or released, and the last of
+ * its ten-second sound counts (gaps, drift, timing). The last
+ * kLogSoundBytes of the first kind and kLogCountBytes of the second, whole
+ * lines, from anywhere in the file at `path`, between two marker lines.
+ * Returns false when there is no log or no such line. */
+const size_t kLogSoundBytes = 8 * 1024;
+const size_t kLogCountBytes = 3 * 1024;
+bool copy_log_sound(const char* path, FILE* out);
+
+/* copy_log_ends then copy_log_sound of the daemon's log, to standard output. */
 void copy_daemon_log();
 
 }  // namespace aa

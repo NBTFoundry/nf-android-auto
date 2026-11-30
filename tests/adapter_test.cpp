@@ -173,7 +173,38 @@ void test_log_copy() {
   CHECK(strstr(out, "last words\n---- end of ") != NULL);
   FILE* devnull = fopen("/dev/null", "w");
   CHECK(!aa::copy_log_ends("/nonexistent/nbt-aad.log", devnull));
+  CHECK(!aa::copy_log_sound("/nonexistent/nbt-aad.log", devnull));
   if (devnull) fclose(devnull);
+
+  /* The sound and volume lines from anywhere in a long log, the newest kept. */
+  char path[] = "/tmp/nf-aa-sound-XXXXXX";
+  const int fd = mkstemp(path);
+  CHECK(fd >= 0);
+  FILE* log = fdopen(fd, "w");
+  CHECK(log != NULL);
+  fprintf(log, "[Main] audio mode: browser\n[Browser] connection 0x1d0, release after 10 s\n");
+  for (int i = 0; i < 4000; ++i) {
+    fprintf(log, "[Media] track %d\n[Knob] ROTARY delta=1\n", i);
+    if (i % 4 == 0) fprintf(log, "[Knob] VOLUME level %d/100 min 25 (AudioMaster)\n", i);
+    if (i % 100 == 0) fprintf(log, "[Browser] gaps media/guidance/system: short %d/0/0\n", i);
+  }
+  fprintf(log, "[AudioRoute]   | releaseFocus(0x1a,0x1)\n[GPS] fix\n");
+  fclose(log);
+  static char sound[16 * 1024];
+  FILE* mem = fmemopen(sound, sizeof(sound), "w");
+  CHECK(mem && aa::copy_log_sound(path, mem));
+  if (mem) fclose(mem);
+  unlink(path);
+  CHECK(
+      strstr(sound,
+             "[Knob] VOLUME level 3996/100 min 25 (AudioMaster)\n[AudioRoute]   | releaseFocus") !=
+      NULL);
+  CHECK(strstr(sound, "---- its last sound counts ----\n") != NULL &&
+        strstr(sound, "short 3900/0/0\n---- end of sound and volume ----\n") != NULL);
+  CHECK(strstr(sound, "[Media]") == NULL && strstr(sound, "ROTARY") == NULL &&
+        strstr(sound, "[GPS]") == NULL);
+  CHECK(strstr(sound, "VOLUME level 0/100") == NULL);  // the oldest made room
+  CHECK(strlen(sound) < aa::kLogSoundBytes + aa::kLogCountBytes + 256);
 }
 
 void test_add_env() {
