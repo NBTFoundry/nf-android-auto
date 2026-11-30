@@ -64,7 +64,7 @@ channel in native audio, the Google Assistant on a long press of the wheel's
 voice button, the two-finger gesture as next track, and the cluster's track
 list following **LCI wheel media keys**.
 
-## Seams (upstream pull requests from `NBTFoundry/Supra-iDrive6-Android-Auto`)
+## Seams (changes kept on our fork, `NBTFoundry/Supra-iDrive6-Android-Auto`)
 
 | Seam | State | What |
 | --- | --- | --- |

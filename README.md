@@ -18,8 +18,8 @@ other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
 submodule from NBTFoundry's fork: NBT-AAD v1.9.120 with two changes for a
-managed install, meant for upstream ([seams S1 and
-S5](docs/upstream-interface.md#seams-upstream-pull-requests-from-nbtfoundrysupra-idrive6-android-auto)):
+managed install, kept on our fork ([seams S1 and
+S5](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
 its files under `NBT_DATA_DIR`, and native audio written into an io-amp input
 through A2I. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
@@ -130,9 +130,9 @@ make test test-upstream && make qnx-check vm-test
 make notice         # when NBT-AAD's notices changed
 ```
 
-Changes NBT-AAD needs go to it as pull requests from
-`NBTFoundry/Supra-iDrive6-Android-Auto`; the pin follows that branch until
-upstream merges it.
+Changes NBT-AAD needs stay on branches of our fork,
+`NBTFoundry/Supra-iDrive6-Android-Auto`, rebased onto each NBT-AAD release
+the pin moves to.
 
 ## License
 
