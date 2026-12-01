@@ -7,18 +7,20 @@
 // AA_SETTING(key, label, default, choices, kind, target, values)
 //   key, label, default, choices: the manager's setting (at most 12; key
 //     [a-z0-9_]{1,16}, label 1-24 characters, 1-6 choices of [a-z0-9_-]{1,12}).
-//   AA_ENV:  target is a daemon variable; values gives it one value per
-//            choice, "-" leaving it unset (the daemon's own default).
+//   AA_ENV:  target is a daemon variable, or several joined by '+'; values
+//            gives one value per choice ('+'-joined likewise), "-" leaving
+//            a variable unset (the daemon's own default).
 //   AA_FLAG: target is a flag file in the data folder; values says, per
 //            choice, whether it exists ("1") or not ("0").
 // A choice's position in `choices` picks its value in `values`.
 
 AA_SETTING(audio, "Audio", "bluetooth", "bluetooth,native", AA_ENV, "NBT_AUDIO_MODE", "bt,browser")
-// Wi-Fi: the car's Wi-Fi Direct group by default (upstream's default is the
-// CarPlay hotspot, which only cars with the CarPlay licence have). The group
-// is up whenever Miracast is coded.
-AA_SETTING(wifi, "Wi-Fi network", "direct", "carplay,direct", AA_ENV, "NBT_ALT_WIFI", "CARPLAY,DIRECT")
-AA_SETTING(usb, "Over USB (beta)", "off", "off,on", AA_ENV, "NBT_USB", "0,1")
+// How the phone connects, one way at a time: the car's Wi-Fi Direct group by
+// default (up whenever Miracast is coded), the CarPlay hotspot (upstream's
+// default, only cars with the CarPlay licence have it), or USB (beta). Up to
+// 0.2: two settings, "wifi" (direct, carplay) and "usb" (off, on).
+AA_SETTING(connection, "Connection", "wifi-direct", "wifi-direct,wifi-hotspot,usb", AA_ENV,
+           "NBT_ALT_WIFI+NBT_USB", "DIRECT+0,CARPLAY+0,DIRECT+1")
 AA_SETTING(phone_gps, "Use the phone's GPS", "off", "off,on", AA_ENV, "NBT_PHONE_GPS", "0,1")
 AA_SETTING(wheel_media, "LCI wheel media keys", "off", "off,on", AA_ENV, "NBT_LCI_MEDIA", "0,1")
 AA_SETTING(carplay, "CarPlay compatibility", "off", "off,on", AA_ENV, "NBT_CP_COMPAT", "0,1")

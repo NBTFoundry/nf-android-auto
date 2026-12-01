@@ -56,6 +56,30 @@ bool item(const char* list, int index, char* out, size_t size) {
   return true;
 }
 
+/* Each variable of `targets` ("A+B") with its part of `values` ("1+2"); a
+ * part "-" leaves its variable unset. */
+bool add_envs(DaemonSettings* out, const char* targets, const char* values) {
+  char name[DaemonSettings::kEntryMax], value[DaemonSettings::kEntryMax];
+  for (;;) {
+    const char* nameEnd = strchr(targets, '+');
+    const char* valueEnd = strchr(values, '+');
+    const size_t nameLen = nameEnd ? static_cast<size_t>(nameEnd - targets) : strlen(targets);
+    const size_t valueLen = valueEnd ? static_cast<size_t>(valueEnd - values) : strlen(values);
+    if (!nameLen || !valueLen || nameLen >= sizeof(name) || valueLen >= sizeof(value) ||
+        !nameEnd != !valueEnd) {
+      return false;
+    }
+    memcpy(name, targets, nameLen);
+    name[nameLen] = '\0';
+    memcpy(value, values, valueLen);
+    value[valueLen] = '\0';
+    if (strcmp(value, "-") != 0 && !add_env(out, name, value)) return false;
+    if (!nameEnd) return true;
+    targets = nameEnd + 1;
+    values = valueEnd + 1;
+  }
+}
+
 }  // namespace
 
 unsigned setting_rows(const SettingRow** rows) {
@@ -77,7 +101,7 @@ bool daemon_settings(const nbt::app::Settings& chosen, DaemonSettings* out) {
       out->flags[out->flag_count].name = row.target;
       out->flags[out->flag_count].present = strcmp(given, "1") == 0;
       ++out->flag_count;
-    } else if (strcmp(given, "-") != 0 && !add_env(out, row.target, given)) {
+    } else if (!add_envs(out, row.target, given)) {
       return false;
     }
   }

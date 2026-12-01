@@ -413,15 +413,15 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(read_byte(ready_r, 3), b"R", "a heartbeat was missed")
 
     def test_phone_page_shows_the_connection_and_restarts_android_auto(self):
-        proc, ready_r = self.launch(mode="connected", settings={"wifi": "carplay", "usb": "on"},
+        proc, ready_r = self.launch(mode="connected", settings={"connection": "wifi-hotspot"},
                                     page=True)
         self.assertEqual(read_byte(ready_r, 5), b"R")
         self.assertTrue(self.wait_for(lambda: "Connected (Wi-Fi)" in self.page()), self.page())
         page = self.page()
         self.assertIn("title\tAndroid Auto\n", page)
         self.assertIn("text\tConnected (Wi-Fi)\n", page)
-        self.assertIn("text\tWi-Fi network: CarPlay hotspot\n", page)
-        self.assertIn("text\tOver USB: on\n", page)
+        self.assertIn("text\tConnection: Wi-Fi hotspot (CarPlay)\n", page)
+        self.assertNotIn("USB", page)
         self.assertRegex(page, r"text\tNBT-AAD \d+\.\d+")
         self.assertIn("button\trestart\tRestart Android Auto\n", page)
         old_pid = self.records("start")[0]["pid"]

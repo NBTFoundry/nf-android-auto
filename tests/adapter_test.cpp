@@ -11,6 +11,7 @@
 #include "daemon_log.hpp"
 #include "daemon_settings.hpp"
 #include "daemon_status.hpp"
+#include "phone_page.hpp"
 #include "nbt/app/settings.hpp"
 
 namespace {
@@ -63,12 +64,11 @@ void test_defaults() {
 void test_choices() {
   nbt::app::Settings chosen;
   CHECK(chosen.set("audio", "native"));
-  CHECK(chosen.set("wifi", "carplay"));
+  CHECK(chosen.set("connection", "wifi-hotspot"));
   CHECK(chosen.set("vehicle", "toyota"));
   CHECK(chosen.set("turn_timing", "time"));
   CHECK(chosen.set("drive_mode", "on"));
   CHECK(chosen.set("favourites", "off"));
-  CHECK(chosen.set("usb", "bogus")); /* not a choice: the default */
   aa::DaemonSettings s;
   CHECK(aa::daemon_settings(chosen, &s));
   CHECK(has_env(s, "NBT_AUDIO_MODE=browser"));
@@ -78,6 +78,25 @@ void test_choices() {
   CHECK(has_env(s, "NBT_USB=0"));
   CHECK(flag(s, "show-drivemode") == 1);
   CHECK(flag(s, "favourite-bar.disabled") == 1);
+}
+
+/* Connection: one way at a time, both daemon variables set (USB keeps the
+ * Wi-Fi Direct group, as the two settings it replaces did by default). */
+void test_connection() {
+  nbt::app::Settings chosen;
+  aa::DaemonSettings s;
+  CHECK(chosen.set("connection", "usb"));
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=1") && has_env(s, "NBT_ALT_WIFI=DIRECT"));
+  CHECK(chosen.set("connection", "wifi-direct"));
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=0") && has_env(s, "NBT_ALT_WIFI=DIRECT"));
+  CHECK(chosen.set("connection", "bogus")); /* not a choice: the default */
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=0") && has_env(s, "NBT_ALT_WIFI=DIRECT"));
+  CHECK(strcmp(aa::connection_text("usb"), "USB") == 0);
+  CHECK(strcmp(aa::connection_text("wifi-hotspot"), "Wi-Fi hotspot (CarPlay)") == 0);
+  CHECK(strcmp(aa::connection_text(NULL), "Wi-Fi Direct") == 0);
 }
 
 /* Every choice of every row gives the daemon something. */
@@ -338,6 +357,7 @@ void test_audio_conn() {
 int main() {
   test_defaults();
   test_choices();
+  test_connection();
   test_every_choice();
   test_flags_on_disk();
   test_status();

@@ -9,19 +9,22 @@
 
 namespace aa {
 
-const char* wifi_text(const char* setting) {
-  return setting && !strcmp(setting, "carplay") ? "CarPlay hotspot" : "Wi-Fi Direct";
+const char* connection_text(const char* setting) {
+  return !setting                           ? "Wi-Fi Direct"
+         : !strcmp(setting, "wifi-hotspot") ? "Wi-Fi hotspot (CarPlay)"
+         : !strcmp(setting, "usb")          ? "USB"
+                                            : "Wi-Fi Direct";
 }
 
-const char* usb_text(const char* setting) {
-  return setting && !strcmp(setting, "on") ? "on" : "off";
+const char* aad_version() {
+  return NF_AA_AAD_VERSION;
 }
-
-const char* aad_version() { return NF_AA_AAD_VERSION; }
 
 PhonePage::PhonePage() {}
 
-bool PhonePage::init() { return page_.init(); }
+bool PhonePage::init() {
+  return page_.init();
+}
 
 void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool restarting) {
   if (!page_.available()) return;
@@ -29,9 +32,8 @@ void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool
   page_.begin();
   page_.title("Android Auto");
   page_.text(restarting ? "Restarting Android Auto" : state);
-  snprintf(line, sizeof(line), "Wi-Fi network: %s", wifi_text(settings.get("wifi", "direct")));
-  page_.text(line);
-  snprintf(line, sizeof(line), "Over USB: %s", usb_text(settings.get("usb", "off")));
+  snprintf(line, sizeof(line), "Connection: %s",
+           connection_text(settings.get("connection", "wifi-direct")));
   page_.text(line);
   snprintf(line, sizeof(line), "NBT-AAD %s", aad_version());
   page_.text(line);

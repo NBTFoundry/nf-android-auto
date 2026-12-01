@@ -8,8 +8,8 @@
 namespace aa {
 
 /* The page in NBT Manager's phone app (capability `companion`, bridge 1.9):
- * the connection as the menu label says it, the Wi-Fi network and USB
- * settings, the NBT-AAD version, and Restart Android Auto. */
+ * the connection as the menu label says it, the Connection setting, the
+ * NBT-AAD version, and Restart Android Auto. */
 class PhonePage {
  public:
   PhonePage();
@@ -26,10 +26,9 @@ class PhonePage {
   nbt::app::Companion page_;
 };
 
-/* The settings as the page words them: "Wi-Fi Direct", "CarPlay hotspot";
- * "on", "off". */
-const char* wifi_text(const char* setting);
-const char* usb_text(const char* setting);
+/* The Connection setting as the page words it: "Wi-Fi Direct", "Wi-Fi
+ * hotspot (CarPlay)", "USB". */
+const char* connection_text(const char* setting);
 
 /* The NBT-AAD version this adapter carries ("1.9.120"). */
 const char* aad_version();

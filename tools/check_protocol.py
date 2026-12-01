@@ -91,11 +91,17 @@ def check_settings(upstream, errors):
             errors.append("%s: kind %s" % (where, row.kind))
         if row.kind == "AA_FLAG" and not set(row.values) <= {"0", "1"}:
             errors.append("%s: a flag's values are 0 or 1" % where)
-        if not has_word(text, row.target):
-            errors.append("%s: %s is not in the daemon's sources" % (where, row.target))
+        targets = row.target.split("+") if row.kind == "AA_ENV" else [row.target]
+        for target in targets:
+            if not has_word(text, target):
+                errors.append("%s: %s is not in the daemon's sources" % (where, target))
         for value in row.values:
-            if value not in GENERIC_VALUES and not has_word(text, value):
-                errors.append("%s: value %r is not in the daemon's sources" % (where, value))
+            parts = value.split("+") if row.kind == "AA_ENV" else [value]
+            if len(parts) != len(targets):
+                errors.append("%s: value %r does not give each of %s" % (where, value, row.target))
+            for part in parts:
+                if part not in GENERIC_VALUES and not has_word(text, part):
+                    errors.append("%s: value %r is not in the daemon's sources" % (where, part))
     return len(rows)
 
 

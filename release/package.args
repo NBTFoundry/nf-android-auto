@@ -31,9 +31,7 @@ Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD
 --setting
 audio|Audio|bluetooth|bluetooth,native
 --setting
-wifi|Wi-Fi network|direct|carplay,direct
---setting
-usb|Over USB (beta)|off|off,on
+connection|Connection|wifi-direct|wifi-direct,wifi-hotspot,usb
 --setting
 phone_gps|Use the phone's GPS|off|off,on
 --setting

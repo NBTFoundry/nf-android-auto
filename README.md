@@ -48,10 +48,13 @@ trademark of Google LLC.
 - **The phone app beside Android Auto:** it reuses Android Auto's car Wi-Fi,
   so managing the car never drops Android Auto's connection (confirmed over
   Wi-Fi Direct).
-- **Settings, logs and crash reports in the phone app.**
+- **Settings, logs and crash reports in the phone app.** One **Connection**
+  setting picks how the phone connects: `wifi-direct` (the car's Wi-Fi
+  Direct group, the default), `wifi-hotspot` (the CarPlay hotspot, cars with
+  the CarPlay licence) or `usb` (beta).
 - **A page in the phone app** (Car › Android Auto › Phone page): the
-  connection, the Wi-Fi network and USB settings, the NBT-AAD version, and
-  Restart Android Auto.
+  connection, the Connection setting, the NBT-AAD version, and Restart Android
+  Auto.
 
 ## Status
 
