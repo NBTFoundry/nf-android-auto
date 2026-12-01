@@ -25,6 +25,14 @@ def free_udp_port():
         return s.getsockname()[1]
 
 
+def fd_open(fd):
+    try:
+        os.fstat(fd)
+        return True
+    except OSError:
+        return False
+
+
 def read_byte(fd, timeout):
     ready, _, _ = select.select([fd], [], [], timeout)
     return os.read(fd, 1) if ready else b""
@@ -381,6 +389,39 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("native audio: through %s, the manager's mixer" % library, out)
 
+    def test_most_socket_reaches_the_daemon(self):
+        """Granted `most`, the manager's MOST socket reaches the daemon at its
+        number (seam S6); without the grant the daemon gets neither the socket
+        nor the variable, and keeps its own DSI client."""
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.addCleanup(ours.close)
+        fd = next(n for n in range(3, 8) if not fd_open(n))
+        os.dup2(theirs.fileno(), fd)
+        theirs.close()
+        self.track(fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(fd,), extra_env={
+            "NBT_BRIDGE": "1.9", "NBT_BRIDGE_CAPS": "status,most", "NBT_MOST_FD": str(fd)})
+        os.close(fd)
+        self.fds.remove(fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        self.assertEqual(start["env"]["NBT_MOST_FD"], str(fd))
+        self.assertTrue(start["most_fd_open"])
+        ours.settimeout(5)
+        self.assertEqual(ours.recv(64), b"fake most")
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("MOST: through the manager (fd %d)" % fd, out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={"NBT_MOST_FD": "6"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        self.assertEqual(start["env"]["NBT_MOST_FD"], "")
+        self.assertFalse(start["most_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_bridge_15_manager_gets_nothing_new(self):
         proc, ready_r = self.launch(mode="connected", extra_env={"NBT_AUDIO_CONN": "0",
                                                                  "NBT_AUDIO_A2I": "../x"})
@@ -480,7 +521,13 @@ class AdapterTest(unittest.TestCase):
             lines = f.read().split("\n")
         self.assertEqual(lines[lines.index("--bridge") + 1], "1.9")
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion")
+                         "status,hold,car-data,net,companion,most")
+        # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
+        # navigation terminal, its device controls; the manager's limits.
+        policy = lines[lines.index("--bridge-most") + 1].split(",")
+        self.assertEqual([r for r in policy if r.startswith("tx:")], ["tx:82.00.*"])
+        self.assertTrue(len(policy) <= 48 and len(",".join(policy)) <= 640)
+        self.assertEqual(len([r for r in policy if r.startswith("ctl:")]), 8)
 
 
 if __name__ == "__main__":

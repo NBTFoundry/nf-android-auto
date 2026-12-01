@@ -59,6 +59,8 @@ then start it again. NBT Manager's **Native audio** on **Media**.
 | C6 | Volume all the way down during music, then up | Silent at 0, back as before |
 | C7 | Pause the music for 15 s, put the radio on in iDrive, then play in Android Auto | The radio plays meanwhile; Android Auto's music takes over again from its start |
 | C8 | The steering wheel's previous / next | The track changes in Android Auto |
+| C9 | Waze (or Maps) with a route; drive to a junction | Turn arrows and the junction picture on the HUD, as before |
+| C10 | Drive a little with the phone's GPS off in Android Auto | The position follows the car (the car's GPS reaches the phone) |
 
 ## D. Stop, start again, update
 

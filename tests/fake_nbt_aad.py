@@ -74,7 +74,16 @@ def main():
     sock.settimeout(0.1)
     data_dir = os.environ.get("NBT_DATA_DIR", "")
     files = sorted(os.listdir(data_dir)) if os.path.isdir(data_dir) else []
-    log(event="start", pid=os.getpid(), argv0=sys.argv[0], files=files,
+    most_fd = int(os.environ["NBT_MOST_FD"]) if os.environ.get("NBT_MOST_FD", "").isdigit() else -1
+    try:
+        os.fstat(most_fd)
+        most_open = most_fd >= 0
+    except OSError:
+        most_open = False
+    if most_open:  # the manager's MOST socket: a datagram the test reads on its end
+        with socket.socket(fileno=os.dup(most_fd)) as most:
+            most.send(b"fake most")
+    log(event="start", pid=os.getpid(), argv0=sys.argv[0], files=files, most_fd_open=most_open,
         env={k: v for k, v in os.environ.items() if k.startswith(("NBT_", "LD_"))})
     daemon_log("[Main] fake daemon started, pid %d" % os.getpid(), fresh=True)
     state = "connected" if MODE == "connected" else "idle"

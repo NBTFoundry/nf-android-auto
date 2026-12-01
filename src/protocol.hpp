@@ -43,7 +43,7 @@ const char kTransportUsb[] = "usb";            // upstream: milestone-7/src/main
 const char kLogFile[] = "nbt-aad.log";  // upstream: milestone-7/src/usb_log.hpp
 
 // The daemon's own settings environment: its settings folder (seam S1).
-const char kDataDirVar[] = "NBT_DATA_DIR";  // upstream: milestone-7/src/nbt_paths.hpp
+const char kDataDirVar[] = "NBT_DATA_DIR";  // upstream: milestone-7/src/nbt_paths_managed.hpp
 
 // Left to the packet filter's own rules (NBT Manager opens the daemon's port,
 // capability `net`); without it the daemon switches the filter off.
@@ -62,6 +62,10 @@ const char kBrowserAsoundVar[] =
     "NBT_BROWSER_ASOUND";                           // upstream: milestone-7/src/audio/config.cpp
 const char kBrowserConnVar[] = "NBT_BROWSER_CONN";  // upstream: milestone-7/src/audio/config.cpp
 const char kBrowserEntVar[] = "NBT_BROWSER_ENT";    // upstream: milestone-7/src/audio/config.cpp
+// NBT Manager's MOST socket (capability `most`), handed on to the daemon: its
+// MOST client runs over it instead of its own DSI client (seam S6).
+const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/bridge.cpp
+
 // The library, appended to the daemon (the adapter carries the daemon, the
 // daemon the library), copied next to it.
 const char kAsoundName[] = "nbt-asound.so";

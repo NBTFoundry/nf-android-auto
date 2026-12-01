@@ -6,7 +6,7 @@ iDrive plugin (`libNbtAad.so`) that starts it, feeds it car data and holds
 iDrive's focus. Under NBT Manager the plugin is retired: the manager's plugin
 and bridge take its place, and this repository's adapter stands between the
 manager and the daemon. This page lists everything the adapter
-relies on, at the pin (`third_party/nbt-aad`, v1.9.125 plus the seam below).
+relies on, at the pin (`third_party/nbt-aad`, v1.9.125 plus the seams below).
 
 ## How the facts are kept
 
@@ -70,13 +70,37 @@ where iDrive's own keys would be lost; off with Bluetooth) or `on`.
 
 ## Seams (changes kept on our fork, `NBTFoundry/Supra-iDrive6-Android-Auto`)
 
+One branch per NBT-AAD release, `nbtfoundry-v<version>` (pinned), one commit
+per seam. So that moving to the next release is a rebase without conflicts,
+a seam lives in **files of its own** (NBTFoundry's, MPL-2.0, under
+`milestone-7/src`) and touches NBT-AAD's files only with a few hook lines:
+an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
+leading `managed() ? ... :` in a one-line function. Its tests live here
+(`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
+files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
+v1.9.125: 23 lines in four NBT-AAD files.
+
 | Seam | State | What |
 | --- | --- | --- |
-| S1 | branch `managed-install-v1.9.125` (pinned) | `NBT_DATA_DIR` is a managed install's only folder (its favourites, picker and vehicle files moved to the data folder upstream in v1.9.117) |
+| S1 | `nbtfoundry-v1.9.125`, `src/nbt_paths_managed.hpp`; hooks in `nbt_paths.hpp` | `NBT_DATA_DIR` is a managed install's only folder (its favourites, picker and vehicle files moved to the data folder upstream in v1.9.117). Host-tested by `tests/managed_paths_test.cpp` |
 | S2 | to do | one header naming the control words and records, which the adapter includes instead of `src/protocol.hpp`'s copies (with NBT-AAD's draft #104, `car_state.hpp`) |
 | S3 | to do | `nbt-aad --recover-screen`: the plugin's clean-up after a SIGKILL, in the daemon, for the adapter to run |
 | S4 | to do | a start mode for the health check: the control port without Bluetooth, Wi-Fi, firewall or screen |
+| S6 | `nbtfoundry-v1.9.125`, `src/most/bridge.{hpp,cpp}`; hooks in `most/client.{hpp,cpp}` | Built with `NBT_MOST_BRIDGE`, the daemon's MOST client runs over NBT Manager's `most` socket (`NBT_MOST_FD`) instead of its own DSI client: the manager registers it and its device controls, joins segments and checks its sends against the package's policy; without the socket, DSI as before. Host-tested by `tests/most_bridge_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
+
+## MOST: through the manager
+
+The package declares `most` optional with NBT-AAD's MOST functions as its
+policy (`release/package.base`, every number checked against the pin by
+`make check-protocol`). Granted, the adapter hands the manager's socket to
+the daemon at the same descriptor (`NBT_MOST_FD`); not granted, the daemon
+gets `NBT_MOST_FD=` and opens its own DSI client. Over the bridge: the
+iDrive controller and the steering wheel (knob, keys, favourites touch, the
+thumb wheel), speed, gear, driving condition and parking brake, the car's
+GNSS position and heading, the volume, and the HUD/cluster navigation
+terminal (82/00), the only function block it sends to. The KOMBI's TCP
+services (track lists, J29 graphics) are not MOST and stay the daemon's.
 
 ## Bridge 1.6: what the plugin did
 

@@ -20,7 +20,7 @@ PYTHON ?= python3
 NBT_SDK_BUILD_DIR := $(abspath $(BUILD_DIR))/sdk
 include $(NBT_SDK_DIR)/nbt-sdk.mk
 
-# --- NBT-AAD (third_party/nbt-aad: our fork, v1.9.125 + seam S1) ---
+# --- NBT-AAD (third_party/nbt-aad: our fork, v1.9.125 + seams S1 and S6) ---
 AAD_ROOT := third_party/nbt-aad
 AAD_DIR := $(AAD_ROOT)/milestone-7
 
@@ -49,6 +49,10 @@ HOST_APP := $(BUILD_DIR)/nbt-android-auto-host
 ASAN_ADAPTER := $(BUILD_DIR)/adapter-asan
 ASAN_APP := $(BUILD_DIR)/nbt-android-auto-asan
 UNIT_TEST := $(BUILD_DIR)/adapter-test
+# The seams on the host: S1, NBT-AAD's folders under NBT_DATA_DIR; S6, its
+# MOST client over a socket pair.
+MANAGED_PATHS_TEST := $(BUILD_DIR)/managed-paths-test
+MOST_BRIDGE_TEST := $(BUILD_DIR)/most-bridge-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -97,10 +101,22 @@ $(ASAN_APP): $(ASAN_ADAPTER) $(HOST_DAEMON)
 $(UNIT_TEST): $(call objs,host,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
-host: $(HOST_APP) $(UNIT_TEST)
+$(MOST_BRIDGE_TEST): tests/most_bridge_test.cpp $(AAD_DIR)/src/most/client.cpp $(AAD_DIR)/src/most/bridge.cpp \
+		$(AAD_DIR)/src/dsi_client.cpp $(NBT_SDK_ROOT)/src/readers/most_wire.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -I$(AAD_DIR)/src -I$(AAD_DIR)/include -I$(NBT_SDK_ROOT)/include \
+		$^ -ldl -lpthread -o $@
+
+$(MANAGED_PATHS_TEST): tests/managed_paths_test.cpp $(AAD_DIR)/src/nbt_paths.hpp $(AAD_DIR)/src/nbt_paths_managed.hpp
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -I$(AAD_DIR)/src -I$(AAD_DIR)/include $< -o $@
+
+host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
+	$(MANAGED_PATHS_TEST)
+	$(MOST_BRIDGE_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -150,13 +166,19 @@ $(QNX_ADAPTER): $(QNX_ADAPTER)-unstripped
 # directories and libraries (its own flags are QNX compiler options). Its
 # objects stay in this build directory.
 aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $(abspath tools/print_var.mk) print-$(1))
-AAD_SRCS := $(call aad_var,SRCS)
+# Plus our fork's own files, which NBT-AAD's Makefile does not list (seams
+# kept in new files: docs/upstream-interface.md).
+AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
 AAD_INC := -I$(AAD_DIR)/include -I$(AAD_DIR)/src -Isrc/compat
 AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcrypto -lscreen -lusbdi -lm
-AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC)
+# NBT_MOST_BRIDGE: its MOST client over the manager's socket when granted
+# (seam S6), with the SDK's copy of the record codec (nbt/most_wire.h, linked
+# from the SDK's library).
+AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
+	-idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)
@@ -167,8 +189,8 @@ $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.c $(call stamp,qnx-aad)
 	@mkdir -p $(dir $@)
 	$(AAD_C_COMPILE) -MMD -MP -c $< -o $@
 
-$(QNX_DAEMON)-unstripped: $(AAD_OBJS)
-	$(call nbt_qnx_link,$@,$(AAD_OBJS),$(AAD_LDLIBS))
+$(QNX_DAEMON)-unstripped: $(AAD_OBJS) $(NBT_SDK_QNX_LIBS)
+	$(call nbt_qnx_link,$@,$(AAD_OBJS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-qnx.a,$(AAD_LDLIBS))
 
 $(QNX_DAEMON): $(QNX_DAEMON)-unstripped
 	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<

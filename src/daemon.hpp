@@ -31,6 +31,9 @@ class Daemon {
   bool answers(unsigned timeout_ms);
   bool answering_is_ours();
 
+  /* A descriptor of the manager's the daemon also gets, at the same number
+   * (NBT_MOST_FD): at most nbt::app::kChildFdsMax - 1. */
+  void pass_fd(int fd) { pass_fd_ = fd; }
   /* Starts it with `first` ahead of this process's environment (iDrive's
    * preloads included); it keeps its own log. */
   bool start(char* const* first);
@@ -61,6 +64,7 @@ class Daemon {
   char asound_[256];
   pid_t pid_;
   int sock_;
+  int pass_fd_;
 };
 
 }  // namespace aa

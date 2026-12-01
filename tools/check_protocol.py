@@ -8,7 +8,10 @@ the build instead of the car:
   file (a quoted word, a path ending in it, or the number);
 - every row of src/settings.def follows NBT Manager's setting rules, and its
   daemon variable or flag name, and each word it gives, are in the daemon's
-  sources.
+  sources;
+- every number of the package's MOST policy (release/package.base,
+  --bridge-most: function blocks, functions, device-control keys) is a hex
+  constant in the daemon's sources.
 
     check_protocol.py --upstream third_party/nbt-aad/milestone-7
 """
@@ -105,6 +108,30 @@ def check_settings(upstream, errors):
     return len(rows)
 
 
+def has_hex(text, digits):
+    return re.search(r"\b0x0*%s\b" % (digits.lstrip("0") or "0"), text, re.I) is not None
+
+
+def check_most_policy(upstream, errors):
+    with open(os.path.join(ROOT, "release/package.base")) as f:
+        lines = [line.strip() for line in f]
+    if "--bridge-most" not in lines:
+        return 0
+    policy = lines[lines.index("--bridge-most") + 1]
+    text = sources(upstream)
+    count = 0
+    for rule in policy.split(","):
+        kind, _, target = rule.partition(":")
+        parts = target.split(".")
+        wanted = [parts[0] + parts[1]] if kind == "ctl" else \
+            [p for p in (parts[0], parts[2] if len(parts) > 2 else "*") if p != "*"]
+        for digits in wanted:
+            count += 1
+            if not has_hex(text, digits):
+                errors.append("package.base most policy %s: 0x%s is not in the daemon's sources" % (rule, digits))
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--upstream", required=True, help="NBT-AAD's milestone folder")
@@ -112,11 +139,13 @@ def main():
     errors = []
     facts = check_facts(args.upstream, errors)
     settings = check_settings(args.upstream, errors)
+    most = check_most_policy(args.upstream, errors)
     if errors:
         print("The pinned NBT-AAD differs from what the adapter assumes:")
         print("\n".join("  " + e for e in errors))
         sys.exit(1)
-    print("OK: %d protocol facts and %d settings match %s" % (facts, settings, args.upstream))
+    print("OK: %d protocol facts, %d settings and %d MOST policy numbers match %s" % (
+        facts, settings, most, args.upstream))
 
 
 if __name__ == "__main__":

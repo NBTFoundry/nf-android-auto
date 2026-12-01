@@ -17,10 +17,11 @@ and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
-submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with one change for a
-managed install, kept on our fork ([seam
-S1](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
-its files under `NBT_DATA_DIR`. It adds an adapter, an
+submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with two changes kept on
+our fork ([seams S1 and
+S6](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
+its files under `NBT_DATA_DIR`, and its MOST client over NBT Manager's
+`most` socket. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
 daemon and stands for it on the manager's bridge, and gives the daemon the
 SDK's audio library for its native audio.
@@ -72,9 +73,10 @@ another install's daemon runs.
 ```mermaid
 flowchart LR
   MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
-  AD -->|"spawn · settings as NBT_* · flags"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1)"]
+  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
   AAD -->|"native audio<br/>(nbt-asound.so)"| MIX["NBT Manager's<br/>audio mixer"]
+  AAD <-->|"MOST records<br/>(NBT_MOST_FD)"| MGR
 ```
 
 ## Build and test

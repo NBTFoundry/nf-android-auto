@@ -22,6 +22,7 @@
 #include "nbt/app/clock.hpp"
 #include "nbt/app/lifecycle.hpp"
 #include "nbt/app/log.hpp"
+#include "nbt/app/parse.hpp"
 #include "phone_page.hpp"
 #include "protocol.hpp"
 
@@ -220,6 +221,16 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     }
     log_info("native audio: through %s%s", asound,
              getenv("NBT_AUDIO_MIXER") ? ", the manager's mixer" : "");
+  }
+  /* NBT Manager's MOST socket (capability `most`): the daemon's MOST client
+   * runs over it, under the package's policy (seam S6). */
+  int most_fd = -1;
+  const char* most = getenv(aa::kMostFdVar);
+  if (lc.has_cap("most") && most && nbt::app::parse_int_range(most, 3, 7, &most_fd)) {
+    daemon.pass_fd(most_fd);
+    log_info("MOST: through the manager (fd %d)", most_fd);
+  } else if (most && !aa::add_env(&settings, aa::kMostFdVar, "")) {
+    return 1; /* not passed on: the daemon's own DSI client */
   }
   if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
   const int rc = watch(lc, daemon, settings.env);
