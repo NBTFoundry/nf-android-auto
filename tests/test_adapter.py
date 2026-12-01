@@ -353,30 +353,39 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("bridge: focus hold on, car data on, network rules tcp:5277@uap0+wfd0", out)
 
-    def test_manager_audio_connection_reaches_the_daemon(self):
-        """NBT Manager's native_audio setting (NBT_AUDIO_CONN, NBT_AUDIO_A2I)
-        becomes the daemon's NBT_BROWSER_CONN and NBT_BROWSER_A2I; a malformed
-        value is not passed on."""
+    def test_native_audio_plays_through_the_sdk_library(self):
+        """The daemon loads the SDK's nbt-asound.so it carries, copied next to
+        it, and builds no connection itself: the library's output does, from
+        the manager's variables, which the daemon's environment keeps. Its
+        Entertainment output stays off, and nothing goes into the car's own
+        firewall rules."""
         proc, ready_r = self.launch(mode="connected", settings={"audio": "native"},
                                     extra_env={"NBT_AUDIO_CONN": "0x1d0",
-                                               "NBT_AUDIO_A2I": "input_stereo_0"})
+                                               "NBT_AUDIO_A2I": "input_stereo_0",
+                                               "NBT_AUDIO_MIXER": "127.0.0.1:42863",
+                                               "NBT_AUDIO_ROUTE_NOTE": "/dev/shmem/nbt-audio-route"})
         self.assertEqual(read_byte(ready_r, 5), b"R")
         env = self.records("start")[0]["env"]
-        self.assertEqual(env["NBT_BROWSER_CONN"], "0x1d0")
-        self.assertEqual(env["NBT_BROWSER_A2I"], "input_stereo_0")
+        library = os.path.join(self.data, "nbt-asound.so")
+        self.assertEqual(env["NBT_BROWSER_ASOUND"], library)
+        with open(library) as f:
+            self.assertEqual(f.read(), "fake nbt-asound.so\n")
+        self.assertEqual(env["NBT_BROWSER_CONN"], "0")
+        self.assertEqual(env["NBT_BROWSER_ENT"], "0")
+        self.assertEqual(env["NBT_PF_AUTO"], "0")
+        for name in ("NBT_AUDIO_CONN", "NBT_AUDIO_A2I", "NBT_AUDIO_MIXER", "NBT_AUDIO_ROUTE_NOTE"):
+            self.assertIn(name, env)
+        self.assertNotIn("NBT_LCI_MEDIA", env)  # NBT-AAD's own default: on with native audio
         proc.send_signal(signal.SIGTERM)
         code, out = self.finish(proc)
         self.assertEqual(code, 0, out)
-        self.assertIn("native audio: connection 0x1d0", out)
-        self.assertIn("native audio: io-amp input input_stereo_0", out)
+        self.assertIn("native audio: through %s, the manager's mixer" % library, out)
 
     def test_bridge_15_manager_gets_nothing_new(self):
         proc, ready_r = self.launch(mode="connected", extra_env={"NBT_AUDIO_CONN": "0",
                                                                  "NBT_AUDIO_A2I": "../x"})
         self.assertEqual(read_byte(ready_r, 5), b"R")
         self.assertNotIn("NBT_KEEP_PF", self.records("start")[0]["env"])
-        self.assertNotIn("NBT_BROWSER_CONN", self.records("start")[0]["env"])
-        self.assertNotIn("NBT_BROWSER_A2I", self.records("start")[0]["env"])
         proc.send_signal(signal.SIGTERM)
         code, out = self.finish(proc)
         self.assertEqual(code, 0, out)

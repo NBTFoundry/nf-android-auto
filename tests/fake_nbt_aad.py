@@ -52,6 +52,9 @@ def write_records(state, status):
 
 
 def main():
+    # Started by its shell line (Makefile, HOST_DAEMON): "--copy <its path>" first.
+    if len(sys.argv) > 2 and sys.argv[1] == "--copy":
+        sys.argv = [sys.argv[2]] + sys.argv[3:]
     if len(sys.argv) > 1 and sys.argv[1] == "--license":
         print("fake licence")
         log(event="license", argv0=sys.argv[0])

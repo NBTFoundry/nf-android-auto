@@ -46,8 +46,8 @@ filter (docs/upstream-interface.md, "Bridge 1.6").
 
 ## C. NBT-AAD's own features
 
-Settings first: **Audio** `native`, **LCI wheel media keys** `on`, then start it
-again. The volume floor of 25 in native audio is a known NBT-AAD limit.
+Settings first: **Audio** `native` (**LCI wheel media keys** stays `auto`),
+then start it again. NBT Manager's **Native audio** on **Media**.
 
 | # | Do | Look for |
 | --- | --- | --- |
@@ -55,6 +55,10 @@ again. The volume floor of 25 in native audio is a known NBT-AAD limit.
 | C2 | Turn the volume during the prompt, then during music | The bar says Navigation, then Entertainment; each keeps its own level |
 | C3 | Head unit's previous / next buttons | The track changes in Android Auto |
 | C4 | Hold the wheel's voice button; then a short press | Google Assistant; the short press gives iDrive's voice |
+| C5 | Music, then ask the Assistant something, then music again | The answer is heard; the music comes back; iDrive never shows its Media screen, not even for a moment |
+| C6 | Volume all the way down during music, then up | Silent at 0, back as before |
+| C7 | Pause the music for 15 s, put the radio on in iDrive, then play in Android Auto | The radio plays meanwhile; Android Auto's music takes over again from its start |
+| C8 | The steering wheel's previous / next | The track changes in Android Auto |
 
 ## D. Stop, start again, update
 

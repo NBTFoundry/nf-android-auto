@@ -17,13 +17,13 @@ and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
-submodule from NBTFoundry's fork: NBT-AAD v1.9.120 with two changes for a
-managed install, kept on our fork ([seams S1 and
-S5](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
-its files under `NBT_DATA_DIR`, and native audio written into an io-amp input
-through A2I. It adds an adapter, an
+submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with one change for a
+managed install, kept on our fork ([seam
+S1](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
+its files under `NBT_DATA_DIR`. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
-daemon and stands for it on the manager's bridge.
+daemon and stands for it on the manager's bridge, and gives the daemon the
+SDK's audio library for its native audio.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
 [manager](https://github.com/NBTFoundry/manager) ·
@@ -40,11 +40,11 @@ trademark of Google LLC.
 
 - **Installed and updated from the phone:** signed packages, a health check
   after each update, and a rollback when a version does not start.
-- **Volume down to 0:** with NBT Manager's Native audio on Media source, Android
-  Auto plays into the car's media input, whose volume goes down to 0 like the
-  radio's; the default input stops at 25
-  ([NBT-AAD #181](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/issues/181)).
-  Confirmed in a car with Android Auto.
+- **Native audio through NBT Manager's mixer:** Android Auto's sound plays
+  with every other application's at once, on the source NBT Manager's Native
+  audio setting picks. On Media source the volume goes down to 0 like the
+  radio's (the default input stops at 25), and iDrive does not switch to its
+  Media screen when Android Auto's sound starts.
 - **The phone app beside Android Auto:** it reuses Android Auto's car Wi-Fi,
   so managing the car never drops Android Auto's connection (confirmed over
   Wi-Fi Direct).
@@ -72,8 +72,9 @@ another install's daemon runs.
 ```mermaid
 flowchart LR
   MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
-  AD -->|"spawn · settings as NBT_* · flags"| AAD["NBT-AAD daemon<br/>(v1.9.120 + S1, S5)"]
+  AD -->|"spawn · settings as NBT_* · flags"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
+  AAD -->|"native audio<br/>(nbt-asound.so)"| MIX["NBT Manager's<br/>audio mixer"]
 ```
 
 ## Build and test

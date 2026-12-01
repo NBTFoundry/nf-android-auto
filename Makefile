@@ -20,7 +20,7 @@ PYTHON ?= python3
 NBT_SDK_BUILD_DIR := $(abspath $(BUILD_DIR))/sdk
 include $(NBT_SDK_DIR)/nbt-sdk.mk
 
-# --- NBT-AAD (third_party/nbt-aad: our fork, v1.9.120 + seams S1 and S5) ---
+# --- NBT-AAD (third_party/nbt-aad: our fork, v1.9.125 + seam S1) ---
 AAD_ROOT := third_party/nbt-aad
 AAD_DIR := $(AAD_ROOT)/milestone-7
 
@@ -81,11 +81,18 @@ $(HOST_ADAPTER): $(call objs,host,$(APP_SRC)) $(NBT_SDK_HOST_LIBS)
 $(ASAN_ADAPTER): $(call objs,asan,$(APP_SRC)) $(NBT_SDK_ASAN_LIBS)
 	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
-$(HOST_APP): $(HOST_ADAPTER) $(FAKE_DAEMON)
-	$(NBT_SDK_APPEND) $(HOST_ADAPTER) $(FAKE_DAEMON) $@
+# The stand-in as the adapter sees the real daemon: a program carrying the
+# audio library (tools/host_daemon.py).
+HOST_DAEMON := $(BUILD_DIR)/fake-nbt-aad
+$(HOST_DAEMON): $(FAKE_DAEMON) tools/host_daemon.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/host_daemon.py $(NBT_SDK_ROOT)/tools $(PYTHON) $(FAKE_DAEMON) $@
 
-$(ASAN_APP): $(ASAN_ADAPTER) $(FAKE_DAEMON)
-	$(NBT_SDK_APPEND) $(ASAN_ADAPTER) $(FAKE_DAEMON) $@
+$(HOST_APP): $(HOST_ADAPTER) $(HOST_DAEMON)
+	$(NBT_SDK_APPEND) $(HOST_ADAPTER) $(HOST_DAEMON) $@
+
+$(ASAN_APP): $(ASAN_ADAPTER) $(HOST_DAEMON)
+	$(NBT_SDK_APPEND) $(ASAN_ADAPTER) $(HOST_DAEMON) $@
 
 $(UNIT_TEST): $(call objs,host,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
@@ -166,8 +173,19 @@ $(QNX_DAEMON)-unstripped: $(AAD_OBJS)
 $(QNX_DAEMON): $(QNX_DAEMON)-unstripped
 	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<
 
-$(QNX_APP): $(QNX_ADAPTER) $(QNX_DAEMON)
-	$(NBT_SDK_APPEND) $(QNX_ADAPTER) $(QNX_DAEMON) $@
+# The SDK's nbt-asound.so, the libasound the daemon loads for native audio
+# (src/protocol.hpp): appended to the daemon, which the adapter carries.
+QNX_ASOUND := $(BUILD_DIR)/nbt-asound.so
+QNX_DAEMON_ASOUND := $(BUILD_DIR)/nbt-aad-asound-qnx
+
+$(QNX_ASOUND): $(NBT_SDK_ASOUND)
+	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<
+
+$(QNX_DAEMON_ASOUND): $(QNX_DAEMON) $(QNX_ASOUND)
+	$(NBT_SDK_APPEND) $(QNX_DAEMON) $(QNX_ASOUND) $@
+
+$(QNX_APP): $(QNX_ADAPTER) $(QNX_DAEMON_ASOUND)
+	$(NBT_SDK_APPEND) $(QNX_ADAPTER) $(QNX_DAEMON_ASOUND) $@
 
 qnx: $(QNX_APP)
 
@@ -177,7 +195,7 @@ QNX65_SP1_SYSROOT ?= $(HOME)/src/tools/qnx-6.5sp1-tools/sdk/target/qnx6
 qnx-check: qnx
 	@if test -d "$(QNX65_SP1_SYSROOT)"; then \
 		$(PYTHON) $(NBT_SDK_ROOT)/tools/check_qnx_imports.py --sysroot "$(QNX65_SP1_SYSROOT)" \
-			--readelf $(NBT_MOD_READELF) $(QNX_ADAPTER)-unstripped; \
+			--readelf $(NBT_MOD_READELF) $(QNX_ADAPTER)-unstripped $(QNX_ASOUND); \
 	else echo "skipped: no QNX 6.5.0 SP1 sysroot at $(QNX65_SP1_SYSROOT)"; fi
 
 # --- QNX 6.5 SP1 VM (the SDK's tools/qnx65-vm): the real daemon under the

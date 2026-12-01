@@ -6,7 +6,8 @@
 // keeps, and stands for it on the bridge: readiness and heartbeats while the
 // daemon answers its control port, "show" for the manager's bring-to-front,
 // the daemon's status as the menu label, and a stop the way iDrive's Force
-// Stop did. The daemon itself is NBT-AAD, unmodified (docs/upstream-interface.md).
+// Stop did. The daemon itself is NBT-AAD with NBTFoundry's seams
+// (docs/upstream-interface.md).
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,18 +203,23 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   /* The manager opened the daemon's port (capability `net`): the daemon
    * leaves the packet filter on instead of switching it off. */
   if (lc.net_rules()[0] && !aa::add_env(&settings, aa::kKeepPfVar, "1")) return 1;
-  /* NBT Manager's native_audio setting: the connection the SDK's applications
-   * build (NBT_AUDIO_CONN) and the io-amp input they play into
-   * (NBT_AUDIO_A2I), for the daemon's native audio too. */
-  const char* conn = getenv("NBT_AUDIO_CONN");
-  if (aa::audio_conn_valid(conn)) {
-    if (!aa::add_env(&settings, aa::kBrowserConnVar, conn)) return 1;
-    log_info("native audio: connection %s", conn);
-  }
-  const char* input = getenv("NBT_AUDIO_A2I");
-  if (aa::audio_input_valid(input)) {
-    if (!aa::add_env(&settings, aa::kBrowserA2iVar, input)) return 1;
-    log_info("native audio: io-amp input %s", input);
+  /* Nothing written into the car's own firewall rules: the manager opens the
+   * port for the run, else the daemon switches the filter off for it. */
+  if (!aa::add_env(&settings, aa::kPfAutoVar, "0")) return 1;
+  /* Native audio plays through the SDK's nbt-asound.so, as every
+   * application's sound: NBT Manager's mixer, which builds the audio
+   * connection the manager's Native audio setting names and keeps iDrive
+   * from switching to it; the library finds the manager's variables in the
+   * daemon's environment. Without it, the daemon's own browser source. */
+  const char* asound = daemon.install_asound();
+  if (!aa::add_env(&settings, aa::kBrowserEntVar, "0")) return 1;
+  if (asound[0]) {
+    if (!aa::add_env(&settings, aa::kBrowserAsoundVar, asound) ||
+        !aa::add_env(&settings, aa::kBrowserConnVar, "0")) {
+      return 1;
+    }
+    log_info("native audio: through %s%s", asound,
+             getenv("NBT_AUDIO_MIXER") ? ", the manager's mixer" : "");
   }
   if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
   const int rc = watch(lc, daemon, settings.env);

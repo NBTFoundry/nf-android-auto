@@ -3,7 +3,7 @@
 # tools/package.py, one argument per line. `make package` and the release workflow
 # add the version, sequence, key, output and executable.
 --property
-NBT-AAD|1.9.120
+NBT-AAD|1.9.125
 --app
 android-auto
 --compat
@@ -35,7 +35,7 @@ connection|Connection|wifi-direct|wifi-direct,wifi-hotspot,usb
 --setting
 phone_gps|Use the phone's GPS|off|off,on
 --setting
-wheel_media|LCI wheel media keys|off|off,on
+wheel_media|LCI wheel media keys|auto|auto,on
 --setting
 carplay|CarPlay compatibility|off|off,on
 --setting

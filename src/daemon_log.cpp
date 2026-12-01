@@ -57,12 +57,27 @@ bool starts(const char* line, size_t n, const char* prefix) {
   return n >= p && memcmp(line, prefix, p) == 0;
 }
 
-/* The volume, the connections and the inputs: every one matters. */
+/* The volume, the connections and the inputs: every one matters. "[app]":
+ * the SDK's audio library in the daemon (nbt-asound.so: the mixer, the output,
+ * the audio connection), the only SDK code there. */
 bool sound_line(const char* line, size_t n) {
-  static const char* const kPrefixes[] = {
-      "[Knob] VOLUME",   "[Volume]",      "[AudioRoute]",   "[BtAudio]",        "[Speech]",
-      "[A2I]",           "[Main] audio",  "[Browser] conn", "[Browser] output", "[Browser] rel",
-      "[Browser] build", "[Browser] A2I", "[Browser] audio"};
+  static const char* const kPrefixes[] = {"[Knob] VOLUME",
+                                          "[Volume]",
+                                          "[AudioRoute]",
+                                          "[BtAudio]",
+                                          "[Speech]",
+                                          "[A2I]",
+                                          "[Main] audio",
+                                          "[Browser] conn",
+                                          "[Browser] output",
+                                          "[Browser] rel",
+                                          "[Browser] build",
+                                          "[Browser] A2I",
+                                          "[Browser] audio",
+                                          "[Browser] libasound",
+                                          "[Browser] PCM",
+                                          "[Browser] device",
+                                          "[app] "};
   for (size_t i = 0; i < sizeof(kPrefixes) / sizeof(kPrefixes[0]); ++i) {
     if (starts(line, n, kPrefixes[i])) return true;
   }

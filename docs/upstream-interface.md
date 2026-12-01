@@ -6,7 +6,7 @@ iDrive plugin (`libNbtAad.so`) that starts it, feeds it car data and holds
 iDrive's focus. Under NBT Manager the plugin is retired: the manager's plugin
 and bridge take its place, and this repository's adapter stands between the
 manager and the daemon. This page lists everything the adapter
-relies on, at the pin (`third_party/nbt-aad`, v1.9.120 plus the seams below).
+relies on, at the pin (`third_party/nbt-aad`, v1.9.125 plus the seam below).
 
 ## How the facts are kept
 
@@ -24,7 +24,8 @@ the start.
 | --- | --- |
 | Program | Appended to the adapter (`nbt/app/payload.h`), copied to `NBT_DATA_DIR/nbt-aad` at every start |
 | Folders | `NBT_DATA_DIR` makes it a managed install (seam S1): its settings flags, `nbt-aad.env` and boot guard live there; nothing under `/opt/aa` or `/var/opt/aa` is read |
-| Environment | The manager's (iDrive's `PATH`, `LD_LIBRARY_PATH`, `LD_PRELOAD`, `GRAPHICS_ROOT`, `TZ`), the settings' `NBT_*` variables first; the manager's audio connection (`NBT_AUDIO_CONN`, its `native_audio` setting) as `NBT_BROWSER_CONN`, the connection the daemon's native audio builds, and its io-amp input (`NBT_AUDIO_A2I`) as `NBT_BROWSER_A2I`, which the daemon's native audio then writes through A2I (seam S5) instead of the browser's libasound input |
+| Environment | The manager's (iDrive's `PATH`, `LD_LIBRARY_PATH`, `LD_PRELOAD`, `GRAPHICS_ROOT`, `TZ`, and its audio variables `NBT_AUDIO_MIXER`, `NBT_AUDIO_CONN`, `NBT_AUDIO_A2I`, `NBT_AUDIO_ROUTE_NOTE`), the settings' `NBT_*` variables first; `NBT_PF_AUTO=0` (the daemon never writes the car's `/etc/pf.conf`) |
+| Native audio | The SDK's `nbt-asound.so`, appended to the daemon and copied next to it, is the libasound the daemon loads (`NBT_BROWSER_ASOUND`): what it plays goes through the SDK's audio output, so through NBT Manager's mixer, which builds the connection the manager's Native audio setting names and keeps iDrive from switching to its screen (manager `docs/audio-mixer.md`). `NBT_BROWSER_CONN=0`: the daemon builds no connection itself; `NBT_BROWSER_ENT=0`: not its own Entertainment output. A package whose daemon carries no library: the daemon's browser source (0xb8) |
 | Descriptors | `/dev/null` for all three, nothing of the bridge: the daemon then keeps its own log, 5 MB in `/dev/shmem/nbt-aad.log` (or on a USB stick with the flag `usblog` in the data folder); the manager's 64 KiB application log holds the adapter's lines and, once the daemon ends, the first 8 KiB and last 16 KiB of its RAM log (the Wi-Fi source and Bluetooth set-up, then its last lines) |
 | Health check | `nbt-aad --license`: the program and the car's libraries it links load; nothing else is touched |
 | Ready | The first `pong` on the control port, within 4.5 s |
@@ -52,7 +53,7 @@ day/night words also go to `nbt-aad-gear`, `nbt-aad-pdc` and
 
 ## Settings
 
-The manager shows twelve choices (`src/settings.def`); each becomes an
+The manager shows eleven choices (`src/settings.def`); each becomes an
 `NBT_*` variable, which wins over NBT-AAD's flag files, or a flag file in the
 data folder where the daemon has no variable. Not offered: NBT-AAD's options
 for developers (logging, probes, timings), its "Prompts on car radio (BT)"
@@ -61,18 +62,21 @@ checkboxes (autostart, USB logs, MENU opens iDrive, iDrive warnings), which
 the manager provides or the adapter decides (bridge 1.6, below). NBT-AAD's
 newer choices keep its defaults: navigation prompts on the car's own prompt
 channel in native audio, the Google Assistant on a long press of the wheel's
-voice button, the two-finger gesture as next track, and the cluster's track
-list following **LCI wheel media keys**.
+voice button, the two-finger gesture as next track, the cluster's track
+list following **LCI wheel media keys**, the extended character set on the
+6WA HUD, and no now-playing list of its own on the cluster (`NBT_KOMBI_LIST`,
+opt-in). **LCI wheel media keys** is `auto` (NBT-AAD's: on with native audio,
+where iDrive's own keys would be lost; off with Bluetooth) or `on`.
 
 ## Seams (changes kept on our fork, `NBTFoundry/Supra-iDrive6-Android-Auto`)
 
 | Seam | State | What |
 | --- | --- | --- |
-| S1 | branch `managed-install-v1.9.120` (under S5) | `NBT_DATA_DIR` is a managed install's only folder (its favourites, picker and vehicle files moved to the data folder upstream in v1.9.117) |
+| S1 | branch `managed-install-v1.9.125` (pinned) | `NBT_DATA_DIR` is a managed install's only folder (its favourites, picker and vehicle files moved to the data folder upstream in v1.9.117) |
 | S2 | to do | one header naming the control words and records, which the adapter includes instead of `src/protocol.hpp`'s copies (with NBT-AAD's draft #104, `car_state.hpp`) |
 | S3 | to do | `nbt-aad --recover-screen`: the plugin's clean-up after a SIGKILL, in the daemon, for the adapter to run |
 | S4 | to do | a start mode for the health check: the control port without Bluetooth, Wi-Fi, firewall or screen |
-| S5 | branch `native-audio-a2i-v1.9.120` (pinned, on S1) | `NBT_BROWSER_A2I`: native audio writes its mix into an io-amp input through A2I |
+| S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## Bridge 1.6: what the plugin did
 

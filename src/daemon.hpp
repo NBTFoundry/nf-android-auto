@@ -18,6 +18,9 @@ class Daemon {
   /* Copies the daemon into `dir`. */
   bool install(const char* dir);
   const char* path() const { return path_; }
+  /* Copies the SDK's nbt-asound.so the daemon carries (src/protocol.hpp,
+   * kAsoundName) next to it: its path, or "" when it carries none. */
+  const char* install_asound();
 
   /* Runs `<daemon> --license` to its end: the program and its libraries
    * load on this head unit. Touches nothing else. */
@@ -55,6 +58,7 @@ class Daemon {
   bool open_socket();
 
   char path_[256];
+  char asound_[256];
   pid_t pid_;
   int sock_;
 };

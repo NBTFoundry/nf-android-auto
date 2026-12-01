@@ -18,6 +18,7 @@
 #include "nbt/app/clock.hpp"
 #include "nbt/app/log.hpp"
 #include "nbt/app/parse.hpp"
+#include "nbt/app/payload.h"
 #include "protocol.hpp"
 
 extern "C" char** environ;
@@ -73,6 +74,7 @@ bool runs_program(pid_t pid, const char* path) {
 
 Daemon::Daemon() : pid_(-1), sock_(-1) {
   path_[0] = '\0';
+  asound_[0] = '\0';
 }
 
 Daemon::~Daemon() {
@@ -86,6 +88,26 @@ bool Daemon::install(const char* dir) {
   log_info("daemon: %s", rc == 0 ? "none appended to this executable" : why ? why : "?");
   path_[0] = '\0';
   return false;
+}
+
+const char* Daemon::install_asound() {
+  asound_[0] = '\0';
+  const char* slash = strrchr(path_, '/');
+  if (!slash) return asound_;
+  const int dir = static_cast<int>(slash - path_);
+  char out[sizeof(asound_)];
+  if (snprintf(out, sizeof(out), "%.*s/%s", dir, path_, kAsoundName) >=
+      static_cast<int>(sizeof(out))) {
+    return asound_;
+  }
+  const char* why = NULL;
+  const int rc = nbt_payload_extract(path_, out, &why);
+  if (rc == 1) {
+    memcpy(asound_, out, sizeof(asound_));
+  } else {
+    log_info("daemon: %s", rc == 0 ? "carries no audio library" : why ? why : "?");
+  }
+  return asound_;
 }
 
 bool Daemon::loads() {
@@ -205,7 +227,9 @@ bool Daemon::running(int* status) {
   return false;
 }
 
-bool Daemon::signal(int sig) { return pid_ > 0 && kill(pid_, sig) == 0; }
+bool Daemon::signal(int sig) {
+  return pid_ > 0 && kill(pid_, sig) == 0;
+}
 
 int Daemon::stop() {
   if (pid_ <= 0) return -1;

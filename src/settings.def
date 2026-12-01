@@ -22,7 +22,10 @@ AA_SETTING(audio, "Audio", "bluetooth", "bluetooth,native", AA_ENV, "NBT_AUDIO_M
 AA_SETTING(connection, "Connection", "wifi-direct", "wifi-direct,wifi-hotspot,usb", AA_ENV,
            "NBT_ALT_WIFI+NBT_USB", "DIRECT+0,CARPLAY+0,DIRECT+1")
 AA_SETTING(phone_gps, "Use the phone's GPS", "off", "off,on", AA_ENV, "NBT_PHONE_GPS", "0,1")
-AA_SETTING(wheel_media, "LCI wheel media keys", "off", "off,on", AA_ENV, "NBT_LCI_MEDIA", "0,1")
+// The steering wheel's media keys to the phone: NBT-AAD turns them on by
+// itself with native audio (v1.9.125; off there would lose them), "on" adds
+// them in Bluetooth mode. Up to 0.3: "off,on", off by default.
+AA_SETTING(wheel_media, "LCI wheel media keys", "auto", "auto,on", AA_ENV, "NBT_LCI_MEDIA", "-,1")
 AA_SETTING(carplay, "CarPlay compatibility", "off", "off,on", AA_ENV, "NBT_CP_COMPAT", "0,1")
 AA_SETTING(cluster_nav, "Turns in cluster/HUD", "off", "off,on", AA_ENV, "NBT_KOMBI_NAV", "0,1")
 AA_SETTING(turn_timing, "Show turns", "any", "any,time,distance", AA_ENV, "NBT_KOMBI_NAV_APPROACH",

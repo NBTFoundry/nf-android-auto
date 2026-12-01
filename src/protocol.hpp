@@ -48,14 +48,23 @@ const char kDataDirVar[] = "NBT_DATA_DIR";  // upstream: milestone-7/src/nbt_pat
 // Left to the packet filter's own rules (NBT Manager opens the daemon's port,
 // capability `net`); without it the daemon switches the filter off.
 const char kKeepPfVar[] = "NBT_KEEP_PF";  // upstream: milestone-7/src/main.cpp
+// "0": the daemon never writes its rules into the car's /etc/pf.conf (it does
+// at a start without NBT_KEEP_PF since v1.9.123).
+const char kPfAutoVar[] = "NBT_PF_AUTO";  // upstream: milestone-7/src/main.cpp
 
-// The audio connection its native (browser) audio builds, 0xb8 by default; set
-// from NBT Manager's native_audio setting (NBT_AUDIO_CONN).
+// Its native (browser) audio: the libasound it loads, here the SDK's
+// nbt-asound.so, which plays through NBT Manager's mixer or the output the
+// manager's Native audio setting gives (NBT_AUDIO_MIXER, NBT_AUDIO_CONN,
+// NBT_AUDIO_A2I, NBT_AUDIO_ROUTE_NOTE, read there); the connection it would
+// build itself, "0" as the library's output builds it; and its own
+// Entertainment-source output, "0" so that it uses the library.
+const char kBrowserAsoundVar[] =
+    "NBT_BROWSER_ASOUND";                           // upstream: milestone-7/src/audio/config.cpp
 const char kBrowserConnVar[] = "NBT_BROWSER_CONN";  // upstream: milestone-7/src/audio/config.cpp
-
-// The io-amp input its native audio writes through A2I instead of the browser's
-// libasound input; set from NBT Manager's native_audio setting (NBT_AUDIO_A2I).
-const char kBrowserA2iVar[] = "NBT_BROWSER_A2I";  // upstream: milestone-7/src/audio/config.cpp
+const char kBrowserEntVar[] = "NBT_BROWSER_ENT";    // upstream: milestone-7/src/audio/config.cpp
+// The library, appended to the daemon (the adapter carries the daemon, the
+// daemon the library), copied next to it.
+const char kAsoundName[] = "nbt-asound.so";
 
 // What NBT-AAD's iDrive plugin told the daemon, which the adapter now does
 // from NBT Manager's bridge 1.6 (src/daemon_bridge.cpp). Words on the control
