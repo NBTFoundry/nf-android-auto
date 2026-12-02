@@ -3,6 +3,7 @@
 status descriptor, settings, SIGUSR1, SIGTERM) with the fake daemon of
 tests/fake_nbt_aad.py appended to it in place of NBT-AAD's."""
 
+import fcntl
 import json
 import os
 import re
@@ -422,6 +423,51 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_controller_from_the_manager_reaches_the_daemon_with_its_most_socket(self):
+        """Granted `controller` with `hold` and `most`, the daemon gets the
+        manager's controller states as its descriptor 7 (NBT_CONTROLLER_FD=7)
+        next to the MOST socket, and reads them instead of the controller's
+        MOST messages (seam S8). Without `most`, NBT_CONTROLLER_FD= instead."""
+        def high(sock):  # off the low numbers the MOST descriptor must take
+            moved = socket.socket(fileno=fcntl.fcntl(sock.fileno(), fcntl.F_DUPFD, 100))
+            sock.close()
+            return moved
+        most_ours, most_theirs = map(high, socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM))
+        ctl_ours, ctl_theirs = map(high, socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM))
+        self.addCleanup(most_ours.close)
+        self.addCleanup(ctl_ours.close)
+        most_fd = next(n for n in range(3, 7) if not fd_open(n))
+        ctl_fd = next(n for n in range(8, 64) if not fd_open(n))
+        for fd, end in ((most_fd, most_theirs), (ctl_fd, ctl_theirs)):
+            os.dup2(end.fileno(), fd)
+            end.close()
+            self.track(fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(most_fd, ctl_fd), extra_env={
+            "NBT_BRIDGE": "1.15", "NBT_BRIDGE_CAPS": "status,hold,most,controller",
+            "NBT_MOST_FD": str(most_fd), "NBT_CONTROLLER_FD": str(ctl_fd)})
+        for fd in (most_fd, ctl_fd):
+            os.close(fd)
+            self.fds.remove(fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        self.assertEqual(start["env"]["NBT_MOST_FD"], str(most_fd))
+        self.assertEqual(start["env"]["NBT_CONTROLLER_FD"], "7")
+        self.assertTrue(start["most_fd_open"])
+        self.assertTrue(start["controller_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("controller: through the manager (daemon fd 7)", out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={
+            "NBT_BRIDGE": "1.15", "NBT_BRIDGE_CAPS": "status,hold", "NBT_CONTROLLER_FD": "8"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        self.assertEqual(start["env"]["NBT_CONTROLLER_FD"], "")
+        self.assertFalse(start["controller_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_touch_from_the_manager_reaches_the_daemon_as_the_car_sends_it(self):
         """Granted `hold` and `touch`, the manager's frames on NBT_TOUCH_FD go to
         the daemon's touch forwarder on a loopback port (NBT_TOUCH_PORT, not the
@@ -572,19 +618,21 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_114_and_its_page(self):
+    def test_package_declares_bridge_115_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.14")  # touch with hold
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.15")  # controller with hold
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch")
+                         "status,hold,car-data,net,companion,most,touch,controller")
         # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
-        # navigation terminal, its device controls; the manager's limits.
+        # navigation terminal, the steering wheel's device control (the
+        # controller's come with `controller`); the manager's limits.
         policy = lines[lines.index("--bridge-most") + 1].split(",")
         self.assertEqual([r for r in policy if r.startswith("tx:")], ["tx:82.00.*"])
         self.assertTrue(len(policy) <= 48 and len(",".join(policy)) <= 640)
-        self.assertEqual(len([r for r in policy if r.startswith("ctl:")]), 8)
+        self.assertEqual([r for r in policy if r.startswith("ctl:")], ["ctl:15.02"])
+        self.assertFalse([r for r in policy if r[3:5] == "E5"])
 
 
 if __name__ == "__main__":

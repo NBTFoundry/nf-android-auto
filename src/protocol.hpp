@@ -65,6 +65,12 @@ const char kBrowserEntVar[] = "NBT_BROWSER_ENT";    // upstream: milestone-7/src
 // NBT Manager's MOST socket (capability `most`), handed on to the daemon: its
 // MOST client runs over it instead of its own DSI client (seam S6).
 const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/bridge.cpp
+// NBT Manager's controller states while iDrive is held for Android Auto
+// (capabilities `controller` and `hold`, bridge 1.15), handed on to the daemon
+// as its descriptor 7 (the SDK's spawn maps 0..7): read on its MOST thread
+// instead of the controller's MOST messages (seam S8).
+const char kControllerFdVar[] = "NBT_CONTROLLER_FD";  // upstream: milestone-7/src/car/controller_feed.cpp
+const int kDaemonControllerFd = 7;
 // The touch screen through NBT Manager (capabilities `hold` and `touch`): the
 // port the daemon's touch forwarder binds, here a loopback one the adapter
 // relays the manager's frames to (src/touch_relay.cpp), and "0" so that it

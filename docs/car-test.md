@@ -75,7 +75,9 @@ then start it again. NBT Manager's **Native audio** on **Media**.
 
 - Phone app: **android-auto** › **Show log** › **Share**, after stopping it
   (the daemon's own log is copied in when it ends). Lines `bridge: ...` show
-  each hold request, car value and step aside.
+  each hold request, car value and step aside; `controller: through the
+  manager` and the daemon's `[Knob] iDrive controller from NBT Manager` that
+  the knob comes from the manager (B3-B5).
 - If anything failed: the car's page › **iDrive log** › **Share**, or the
   phone's **Collect everything** (Install NBT Manager on a car › More tools,
   over the Wi-Fi ENET adapter).

@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+#include "nbt/app/child.hpp"
+
 namespace aa {
 
 /* NBT-AAD's daemon, carried in this executable (nbt/app/payload.h): copied
@@ -31,9 +33,12 @@ class Daemon {
   bool answers(unsigned timeout_ms);
   bool answering_is_ours();
 
-  /* A descriptor of the manager's the daemon also gets, at the same number
-   * (NBT_MOST_FD): at most nbt::app::kChildFdsMax - 1. */
-  void pass_fd(int fd) { pass_fd_ = fd; }
+  /* A descriptor of the manager's the daemon also gets as its descriptor
+   * `child` (3 .. nbt::app::kChildFdsMax - 1): NBT_MOST_FD at the same
+   * number, the controller's at kDaemonControllerFd. */
+  void pass_fd(int child, int fd) {
+    if (child >= 3 && child < static_cast<int>(nbt::app::kChildFdsMax)) passed_[child] = fd;
+  }
   /* Starts it with `first` ahead of this process's environment (iDrive's
    * preloads included); it keeps its own log. */
   bool start(char* const* first);
@@ -64,7 +69,7 @@ class Daemon {
   char asound_[256];
   pid_t pid_;
   int sock_;
-  int pass_fd_;
+  int passed_[nbt::app::kChildFdsMax];
 };
 
 }  // namespace aa

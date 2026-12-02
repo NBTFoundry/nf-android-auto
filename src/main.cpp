@@ -228,10 +228,27 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   int most_fd = -1;
   const char* most = getenv(aa::kMostFdVar);
   if (lc.has_cap("most") && most && nbt::app::parse_int_range(most, 3, 7, &most_fd)) {
-    daemon.pass_fd(most_fd);
+    daemon.pass_fd(most_fd, most_fd);
     log_info("MOST: through the manager (fd %d)", most_fd);
   } else if (most && !aa::add_env(&settings, aa::kMostFdVar, "")) {
     return 1; /* not passed on: the daemon's own DSI client */
+  }
+  /* NBT Manager's controller while iDrive is held for Android Auto
+   * (capabilities `controller` and `hold`): the daemon reads it on the thread
+   * of its MOST client over the manager's socket (seam S8). Without it, the
+   * controller's MOST messages. */
+  const int controller_fd = lc.has_cap("controller") && lc.has_cap("hold") && most_fd >= 0 &&
+                                    most_fd != aa::kDaemonControllerFd
+                                ? lc.controller_fd()
+                                : -1;
+  if (controller_fd >= 0) {
+    char fd[4];
+    snprintf(fd, sizeof(fd), "%d", aa::kDaemonControllerFd);
+    if (!aa::add_env(&settings, aa::kControllerFdVar, fd)) return 1;
+    daemon.pass_fd(aa::kDaemonControllerFd, controller_fd);
+    log_info("controller: through the manager (daemon fd %d)", aa::kDaemonControllerFd);
+  } else if (getenv(aa::kControllerFdVar) && !aa::add_env(&settings, aa::kControllerFdVar, "")) {
+    return 1;
   }
   /* NBT Manager's touch frames while iDrive is held for Android Auto
    * (capabilities `hold` and `touch`): relayed to the daemon's own touch

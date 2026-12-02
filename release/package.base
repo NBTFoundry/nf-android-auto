@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.14 (NBT Manager 0.19.0 or newer), `status` (README, "Status": the
+# Bridge 1.15 (NBT Manager after v0.21.1), `status` (README, "Status": the
 # menu label), optional `companion` (the page in the phone app,
 # src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
 # (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
@@ -13,29 +13,33 @@
 # which the daemon does not use (it places its own), and stop it when nothing
 # appeared there. Optional `most` (bridge 1.2): the daemon's MOST client runs
 # over the manager's socket (seam S6, docs/upstream-interface.md) with this
-# policy, else over its own DSI client: the iDrive controller (E5), the
-# steering wheel (15), speed, driving condition, gear and parking brake
+# policy, else over its own DSI client: the steering wheel (15), speed,
+# driving condition, gear and parking brake
 # (05/00), the navigation position and guidance (52/00), the GNSS status and
 # heading (CD/01), the volume (20), and the HUD/cluster navigation terminal
 # (82/00, sent to); its device controls. tools/check_protocol.py finds every
 # number in the pinned sources. Optional `touch` with `hold` (bridge 1.14): the
 # manager forwards the touch screen while iDrive is held for Android Auto
 # (src/touch_relay.cpp), else the daemon takes the car's touch port itself.
+# Optional `controller` with `hold` and `most` (bridge 1.15): the manager's
+# decoded iDrive controller while iDrive is held for Android Auto, read by the
+# daemon instead of the controller's MOST messages (seam S8), so the policy
+# has no E5 rule and the manager registers the controller's instances.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.14
+1.15
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch
+status,hold,car-data,net,companion,most,touch,controller
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
 tcp:5277@uap0+wfd0
 --bridge-most
-rx:E5.*.*,rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:E5.10,ctl:E5.03,ctl:E5.05,ctl:E5.12,ctl:E5.14,ctl:E5.01,ctl:E5.02,ctl:15.02
+rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:15.02
 # What the phone app shows before an install (NBT Manager's PROTOCOL.md,
 # "Package information"); tools/package_args.py adds the NBT-AAD version.
 --property

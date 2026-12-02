@@ -9,16 +9,16 @@ android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.14
+1.15
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch
+status,hold,car-data,net,companion,most,touch,controller
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
 tcp:5277@uap0+wfd0
 --bridge-most
-rx:E5.*.*,rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:E5.10,ctl:E5.03,ctl:E5.05,ctl:E5.12,ctl:E5.14,ctl:E5.01,ctl:E5.02,ctl:15.02
+rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:15.02
 --property
 Project|NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 --property

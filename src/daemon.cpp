@@ -72,7 +72,8 @@ bool runs_program(pid_t pid, const char* path) {
 
 }  // namespace
 
-Daemon::Daemon() : pid_(-1), sock_(-1), pass_fd_(-1) {
+Daemon::Daemon() : pid_(-1), sock_(-1) {
+  for (unsigned i = 0; i < nbt::app::kChildFdsMax; ++i) passed_[i] = -1;
   path_[0] = '\0';
   asound_[0] = '\0';
 }
@@ -209,10 +210,9 @@ bool Daemon::start(char* const* first) {
   const int null_fd = open("/dev/null", O_RDWR);
   int fds[nbt::app::kChildFdsMax] = {null_fd, null_fd, null_fd};
   unsigned count = 3;
-  if (pass_fd_ >= 3 && pass_fd_ < static_cast<int>(nbt::app::kChildFdsMax)) {
-    for (int fd = 3; fd < pass_fd_; ++fd) fds[fd] = -1;
-    fds[pass_fd_] = pass_fd_;
-    count = static_cast<unsigned>(pass_fd_) + 1;
+  for (unsigned fd = 3; fd < nbt::app::kChildFdsMax; ++fd) {
+    fds[fd] = passed_[fd];
+    if (passed_[fd] >= 0) count = fd + 1;
   }
   /* In this process's group: whatever stops the adapter's group stops it too. */
   const int err = nbt::app::spawn_child(path_, argv, env, fds, count, false, &pid_);
