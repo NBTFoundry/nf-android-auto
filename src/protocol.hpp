@@ -65,6 +65,12 @@ const char kBrowserEntVar[] = "NBT_BROWSER_ENT";    // upstream: milestone-7/src
 // NBT Manager's MOST socket (capability `most`), handed on to the daemon: its
 // MOST client runs over it instead of its own DSI client (seam S6).
 const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/bridge.cpp
+// The touch screen through NBT Manager (capabilities `hold` and `touch`): the
+// port the daemon's touch forwarder binds, here a loopback one the adapter
+// relays the manager's frames to (src/touch_relay.cpp), and "0" so that it
+// takes datagrams from any sender, not the touch controller's address alone.
+const char kTouchPortVar[] = "NBT_TOUCH_PORT";        // upstream: milestone-7/src/main.cpp
+const char kTouchConnectVar[] = "NBT_TOUCH_CONNECT";  // upstream: milestone-7/src/touch_probe.cpp
 
 // The library, appended to the daemon (the adapter carries the daemon, the
 // daemon the library), copied next to it.

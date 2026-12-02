@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.9 (NBT Manager 0.4.0 or newer), `status` (README, "Status": the
+# Bridge 1.14 (NBT Manager 0.19.0 or newer), `status` (README, "Status": the
 # menu label), optional `companion` (the page in the phone app,
 # src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
 # (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
@@ -18,16 +18,18 @@
 # (05/00), the navigation position and guidance (52/00), the GNSS status and
 # heading (CD/01), the volume (20), and the HUD/cluster navigation terminal
 # (82/00, sent to); its device controls. tools/check_protocol.py finds every
-# number in the pinned sources.
+# number in the pinned sources. Optional `touch` with `hold` (bridge 1.14): the
+# manager forwards the touch screen while iDrive is held for Android Auto
+# (src/touch_relay.cpp), else the daemon takes the car's touch port itself.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.9
+1.14
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most
+status,hold,car-data,net,companion,most,touch
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net

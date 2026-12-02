@@ -422,6 +422,63 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_touch_from_the_manager_reaches_the_daemon_as_the_car_sends_it(self):
+        """Granted `hold` and `touch`, the manager's frames on NBT_TOUCH_FD go to
+        the daemon's touch forwarder on a loopback port (NBT_TOUCH_PORT, not the
+        car's), as the touch controller's 12-record messages; a lost frame
+        lifts every finger first."""
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.addCleanup(ours.close)
+        fd = 12
+        self.assertFalse(fd_open(fd))
+        os.dup2(theirs.fileno(), fd)
+        theirs.close()
+        self.track(fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(fd,), extra_env={
+            "NBT_BRIDGE": "1.14", "NBT_BRIDGE_CAPS": "status,hold,touch", "NBT_TOUCH_FD": str(fd)})
+        os.close(fd)
+        self.fds.remove(fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        env = self.records("start")[0]["env"]
+        self.assertNotEqual(env["NBT_TOUCH_PORT"], "30567")
+        self.assertEqual(env["NBT_TOUCH_CONNECT"], "0")
+
+        def frame(sequence, *contacts):  # NBT Manager's frame: 'T', 1, count, 0, ...
+            head = b"T\x01" + bytes([len(contacts), 0]) + sequence.to_bytes(4, "little")
+            head += (1440).to_bytes(2, "little") + (540).to_bytes(2, "little")
+            return head + b"".join(bytes([i, st]) + x.to_bytes(2, "little") + y.to_bytes(2, "little")
+                                   for i, st, x, y in contacts)
+
+        ours.send(frame(1, (0, 1, 100, 200)))
+        ours.send(frame(3, (0, 2, 110, 210)))  # frame 2 lost
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and len(self.records("touch")) < 3:
+            time.sleep(0.05)
+        got = [bytes.fromhex(r["data"]) for r in self.records("touch")]
+        self.assertEqual(len(got), 3)
+        for message in got:
+            self.assertEqual(len(message), 112)
+            self.assertEqual(message[:8], b"\xB0\x04\x80\x02\x00\x00\x00\x68")
+            self.assertEqual([message[16 + 8 * r + 1] for r in range(12)],
+                             [0xC5] + [0xC1] * 10 + [0xC3])
+        # Record numbers run on across messages; the stream is records 4..11's data.
+        seqs = [m[16 + 8 * r + 3] for m in got for r in range(12)]
+        self.assertEqual(seqs, list(range(36)))
+        stream = lambda m: b"".join(m[16 + 8 * r + 4:16 + 8 * r + 8] for r in range(4, 12))
+        self.assertEqual(stream(got[0])[1:8], b"\x01\x00\x64\x00\xc8\x08\x10")
+        self.assertEqual(stream(got[1])[1], 0)  # every finger lifted
+        self.assertEqual(stream(got[2])[1:8], b"\x01\x00\x6e\x00\xd2\x08\x20")
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("touch: through the manager (loopback port %s)" % env["NBT_TOUCH_PORT"], out)
+
+        proc, ready_r = self.launch(mode="connected")  # no grant: the car's port, as before
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        self.assertNotIn("NBT_TOUCH_PORT", self.records("start")[-1]["env"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_bridge_15_manager_gets_nothing_new(self):
         proc, ready_r = self.launch(mode="connected", extra_env={"NBT_AUDIO_CONN": "0",
                                                                  "NBT_AUDIO_A2I": "../x"})
@@ -515,13 +572,13 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_19_and_its_page(self):
+    def test_package_declares_bridge_114_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.9")
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.14")  # touch with hold
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most")
+                         "status,hold,car-data,net,companion,most,touch")
         # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
         # navigation terminal, its device controls; the manager's limits.
         policy = lines[lines.index("--bridge-most") + 1].split(",")

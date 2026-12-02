@@ -102,6 +102,18 @@ GNSS position and heading, the volume, and the HUD/cluster navigation
 terminal (82/00), the only function block it sends to. The KOMBI's TCP
 services (track lists, J29 graphics) are not MOST and stay the daemon's.
 
+## Touch: through the manager
+
+The package declares `touch` optional with `hold` (bridge 1.14). Granted, the
+manager takes the car's touch port (UDP 30567) while iDrive is held for
+Android Auto and sends each sample as a frame on `NBT_TOUCH_FD`; the adapter
+(`src/touch_relay.cpp`) writes each one back as the touch controller's
+12-record message and sends it to a loopback port the daemon's own touch
+forwarder binds instead of the car's (`NBT_TOUCH_PORT`, with
+`NBT_TOUCH_CONNECT=0` so it takes them from the loopback). The daemon's
+scaling, gestures and favourites taps are unchanged, and no NBT-AAD file is.
+Not granted, the daemon takes the car's port itself, as before.
+
 ## Bridge 1.6: what the plugin did
 
 The package declares bridge 1.6 with `hold`, `car-data` and `net` optional

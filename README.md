@@ -21,7 +21,8 @@ submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with two changes kept on
 our fork ([seams S1 and
 S6](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
 its files under `NBT_DATA_DIR`, and its MOST client over NBT Manager's
-`most` socket. It adds an adapter, an
+`most` socket. The touch screen comes from the manager too, relayed by the
+adapter to the daemon's own touch forwarder. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
 daemon and stands for it on the manager's bridge, and gives the daemon the
 SDK's audio library for its native audio.
@@ -65,9 +66,9 @@ under Android Auto, steps aside for the reverse camera, park assist, camera
 views and screens the car opens, keeps Android Auto during calls, feeds the
 daemon its car data and has the manager open its port in the packet filter;
 see [docs/upstream-interface.md](docs/upstream-interface.md). The package
-declares bridge 1.9 for its phone page and carries what the phone app shows
-before an install (the NBT-AAD version, the project, its licence and notice),
-so it needs NBT Manager 0.4.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+declares bridge 1.14 for the touch screen through the manager and carries
+what the phone app shows before an install (the NBT-AAD version, the project,
+its licence and notice), so it needs NBT Manager 0.19.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid
@@ -77,6 +78,8 @@ flowchart LR
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
   AAD -->|"native audio<br/>(nbt-asound.so)"| MIX["NBT Manager's<br/>audio mixer"]
   AAD <-->|"MOST records<br/>(NBT_MOST_FD)"| MGR
+  MGR -->|"touch frames<br/>(NBT_TOUCH_FD)"| AD
+  AD -->|"touch messages<br/>(loopback UDP)"| AAD
 ```
 
 ## Build and test

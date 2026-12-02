@@ -26,7 +26,7 @@ AAD_DIR := $(AAD_ROOT)/milestone-7
 
 # --- The adapter ---
 LIB_SRC := src/daemon.cpp src/daemon_bridge.cpp src/daemon_log.cpp src/daemon_settings.cpp \
-	src/daemon_status.cpp src/phone_page.cpp
+	src/daemon_status.cpp src/phone_page.cpp src/touch_relay.cpp
 APP_SRC := $(LIB_SRC) src/main.cpp
 GEN_DIR := $(BUILD_DIR)/gen
 # The NBT-AAD version the pin builds (its NBT_AAD_BUILD), for the phone page.

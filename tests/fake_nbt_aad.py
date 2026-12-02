@@ -83,6 +83,11 @@ def main():
     if most_open:  # the manager's MOST socket: a datagram the test reads on its end
         with socket.socket(fileno=os.dup(most_fd)) as most:
             most.send(b"fake most")
+    touch = None  # the port the adapter relays the manager's touch frames to
+    if os.environ.get("NBT_TOUCH_PORT", "").isdigit():
+        touch = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        touch.bind(("0.0.0.0", int(os.environ["NBT_TOUCH_PORT"])))
+        touch.setblocking(False)
     log(event="start", pid=os.getpid(), argv0=sys.argv[0], files=files, most_fd_open=most_open,
         env={k: v for k, v in os.environ.items() if k.startswith(("NBT_", "LD_"))})
     daemon_log("[Main] fake daemon started, pid %d" % os.getpid(), fresh=True)
@@ -95,6 +100,11 @@ def main():
     while running[0]:
         if MODE == "crash" and time.monotonic() - started > 1.0:
             return 3
+        while touch is not None:
+            try:
+                log(event="touch", data=touch.recv(512).hex())
+            except BlockingIOError:
+                break
         try:
             word, peer = sock.recvfrom(512)
         except socket.timeout:

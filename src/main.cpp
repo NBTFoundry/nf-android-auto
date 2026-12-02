@@ -25,6 +25,7 @@
 #include "nbt/app/parse.hpp"
 #include "phone_page.hpp"
 #include "protocol.hpp"
+#include "touch_relay.hpp"
 
 using nbt::app::Lifecycle;
 using nbt::app::log_info;
@@ -231,6 +232,24 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     log_info("MOST: through the manager (fd %d)", most_fd);
   } else if (most && !aa::add_env(&settings, aa::kMostFdVar, "")) {
     return 1; /* not passed on: the daemon's own DSI client */
+  }
+  /* NBT Manager's touch frames while iDrive is held for Android Auto
+   * (capabilities `hold` and `touch`): relayed to the daemon's own touch
+   * forwarder on a loopback port it binds instead of the car's. Without them
+   * the daemon takes the car's port itself. */
+  aa::TouchRelay touch;
+  const uint16_t touch_port = lc.has_cap("touch") && lc.has_cap("hold") && lc.touch_fd() >= 0
+                                  ? aa::TouchRelay::pick_port()
+                                  : 0;
+  if (touch_port) {
+    char port[8];
+    snprintf(port, sizeof(port), "%u", static_cast<unsigned>(touch_port));
+    if (!aa::add_env(&settings, aa::kTouchPortVar, port) ||
+        !aa::add_env(&settings, aa::kTouchConnectVar, "0") ||
+        !touch.start(lc.touch_fd(), touch_port)) {
+      return 1;
+    }
+    log_info("touch: through the manager (loopback port %u)", static_cast<unsigned>(touch_port));
   }
   if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
   const int rc = watch(lc, daemon, settings.env);
