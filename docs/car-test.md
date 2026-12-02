@@ -43,6 +43,7 @@ filter (docs/upstream-interface.md, "Bridge 1.6").
 | B7 | Drive mode rocker, DSC button | iDrive's display for a few seconds, then Android Auto |
 | B8 | A call (incoming or from Android Auto) | Android Auto stays; after the call the knob still drives it |
 | B9 | A screen the car opens (a Check Control message) | Android Auto steps aside; the manager's **android-auto** entry brings it back |
+| B10 | Setting **Video decoder** `nbt-aad`, start again; then `sdk` (the default) again | The same picture both times: the whole width, the bottom margin cut, nothing cut on the left or top |
 
 ## C. NBT-AAD's own features
 
@@ -94,6 +95,7 @@ GitHub (a test package with a lower sequence is refused).
 | B3-B5 knob, favourites, hard keys | | |
 | B6-B7 reverse, park assist, camera, drive mode, DSC | | |
 | B8-B9 call, car screen | | |
+| B10 video decoder setting | | |
 | C1-C2 navigation prompts and volumes | | |
 | C3-C4 media buttons, voice button | | |
 | D1-D3 stop, reconnect, update | | |

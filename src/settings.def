@@ -27,6 +27,9 @@ AA_SETTING(phone_gps, "Use the phone's GPS", "off", "off,on", AA_ENV, "NBT_PHONE
 // them in Bluetooth mode. Up to 0.3: "off,on", off by default.
 AA_SETTING(wheel_media, "LCI wheel media keys", "auto", "auto,on", AA_ENV, "NBT_LCI_MEDIA", "-,1")
 AA_SETTING(carplay, "CarPlay compatibility", "off", "off,on", AA_ENV, "NBT_CP_COMPAT", "0,1")
+// The picture through the SDK's decoder (seam S7: its own input, CarPlay's
+// left alone), or through NBT-AAD's own on CarPlay's shared one.
+AA_SETTING(video, "Video decoder", "sdk", "sdk,nbt-aad", AA_ENV, "NBT_VIDEO_DECODER", "-,aad")
 AA_SETTING(cluster_nav, "Turns in cluster/HUD", "off", "off,on", AA_ENV, "NBT_KOMBI_NAV", "0,1")
 AA_SETTING(turn_timing, "Show turns", "any", "any,time,distance", AA_ENV, "NBT_KOMBI_NAV_APPROACH",
            "off,time,distance")

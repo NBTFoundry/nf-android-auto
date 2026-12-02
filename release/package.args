@@ -41,6 +41,8 @@ wheel_media|LCI wheel media keys|auto|auto,on
 --setting
 carplay|CarPlay compatibility|off|off,on
 --setting
+video|Video decoder|sdk|sdk,nbt-aad
+--setting
 cluster_nav|Turns in cluster/HUD|off|off,on
 --setting
 turn_timing|Show turns|any|any,time,distance

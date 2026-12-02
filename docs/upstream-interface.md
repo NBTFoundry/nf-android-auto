@@ -78,7 +78,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 23 lines in four NBT-AAD files.
+v1.9.125: 47 lines in six NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ v1.9.125: 23 lines in four NBT-AAD files.
 | S3 | to do | `nbt-aad --recover-screen`: the plugin's clean-up after a SIGKILL, in the daemon, for the adapter to run |
 | S4 | to do | a start mode for the health check: the control port without Bluetooth, Wi-Fi, firewall or screen |
 | S6 | `nbtfoundry-v1.9.125`, `src/most/bridge.{hpp,cpp}`; hooks in `most/client.{hpp,cpp}` | Built with `NBT_MOST_BRIDGE`, the daemon's MOST client runs over NBT Manager's `most` socket (`NBT_MOST_FD`) instead of its own DSI client: the manager registers it and its device controls, joins segments and checks its sends against the package's policy; without the socket, DSI as before. Host-tested by `tests/most_bridge_test.cpp` |
+| S7 | `nbtfoundry-v1.9.125`, `src/video_sdk.{hpp,cpp}`; hooks in `video_manager.{hpp,cpp}` | Built with `NBT_SDK_VIDEO`, the daemon's H.264 goes to the SDK's `VideoDecoder` (`docs/video.md` in the SDK) instead of its own mm-renderer context on CarPlay's shared `mdev`: an input of its own, so CarPlay's context is never detached or rebuilt. The video manager keeps its window, group, volume pill and visibility; the decoder joins that group (`VideoPlacement::group`) and scales the canvas as NBT-AAD does (`kVideoCover`: the margins cut). A lost frame drops pictures up to the next keyframe, which the main loop asks the phone for (`keyframe_ask.hpp`); a pipeline that went away opens again from the main loop. The **Video decoder** setting (`NBT_VIDEO_DECODER=aad`) brings back NBT-AAD's own. Host-tested by `tests/sdk_video_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
