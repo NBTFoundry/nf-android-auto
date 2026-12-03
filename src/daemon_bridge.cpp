@@ -256,6 +256,11 @@ void DaemonBridge::poll(Lifecycle& lc, Daemon& daemon, const DaemonState* state,
     aside_ms_ = 0;
     return;
   }
+  /* BACK still down: its end decides. The daemon minimizes on a long hold
+   * (Android Auto leaves), sends a short press to the phone (held again), or
+   * drops BACK when the manager's controller went quiet first, iDrive having
+   * taken it: then the rules below hide Android Auto. */
+  if (state && state->overlay == kOverlayBackHeld) return;
   const char action = aside_action(state, now_ms);
   if (action == 'h' && now_ms - aside_ms_ < kAsideSettleMs) return;
   aside_ms_ = 0;

@@ -340,6 +340,27 @@ class AdapterTest(unittest.TestCase):
         self.car("communication.callStatus0", 2, '{"callStatus":{"id":0,"state":0}}')
         self.assertTrue(self.wait_for(lambda: self.hold_request()[0] > before))
         self.assertEqual(self.words("hide"), ["hide"])
+        # BACK down when iDrive left (car 2026-12-03): the adapter waits for
+        # how it ends. A short press went to the phone: held again.
+        self.fake(2)
+        time.sleep(0.3)
+        before = self.hold_request()[0]
+        self.answer(104, "aside")
+        time.sleep(0.5)
+        self.assertEqual(self.hold_request()[0], before)
+        self.fake(3)
+        self.assertTrue(self.wait_for(lambda: self.hold_request()[0] > before))
+        self.assertEqual(self.hold_request()[1], "hold")
+        # The manager's controller went quiet first, BACK dropped: hidden.
+        self.fake(2)
+        time.sleep(0.3)
+        before = self.hold_request()[0]
+        self.answer(105, "aside")
+        time.sleep(0.5)
+        self.assertEqual(self.words("hide"), ["hide"])
+        self.fake(1)
+        self.assertTrue(self.wait_for(lambda: self.words("hide") == ["hide", "hide"]))
+        self.assertEqual(self.hold_request()[0], before)
         # iDrive's driving-mode screen comes before the new mode (dev122): the
         # adapter waits for the car data, then holds iDrive again.
         self.fake(1)
@@ -352,7 +373,7 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(self.hold_request()[1], "hold")
         self.assertIn("drivemode 1 9 4", self.words())
         time.sleep(1.5)
-        self.assertEqual(self.words("hide"), ["hide"])
+        self.assertEqual(self.words("hide"), ["hide", "hide"])
         # Android Auto left the screen.
         self.fake(0)
         self.assertTrue(self.wait_for(lambda: self.hold_request()[1] == "release"))

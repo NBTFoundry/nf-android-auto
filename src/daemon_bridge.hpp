@@ -22,7 +22,8 @@ class Daemon;
  *    again, or after the call); reverse, park assist and a camera view are
  *    the daemon's own, as is a driving-mode or DSC change (held again);
  *    otherwise, when no such car data came within 1.2 s, the car opened a
- *    screen of its own and the daemon gets "hide";
+ *    screen of its own and the daemon gets "hide". With BACK down, the rules
+ *    wait for how the daemon ends it;
  *  - car data (`car-data`): gear, park assist, day/night, driving mode, DSC
  *    and iDrive's camera views as the daemon's words, as the plugin sent them;
  *    calls for the rules above. */
