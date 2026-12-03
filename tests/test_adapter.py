@@ -759,13 +759,16 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_118_and_its_page(self):
+    def test_package_declares_bridge_119_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.18")  # someip
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.19")  # dsi
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip")
+                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi")
+        # DSI: Bluetooth GAP and the hands-free audio service only.
+        self.assertEqual([r.split(":")[0] for r in lines[lines.index("--bridge-dsi") + 1].split(",")],
+                         ["BSS_GAP.SGBluetoothGap", "Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio"])
         # SOME/IP: the KOMBI's route guidance and media list, never b006.0001.
         self.assertEqual(lines[lines.index("--bridge-someip") + 1],
                          "kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b")

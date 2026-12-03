@@ -312,6 +312,21 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (someip && !aa::add_env(&settings, aa::kSomeipFdVar, "")) {
     return 1;
   }
+  /* NBT Manager's DSI clients (capability `dsi`): the daemon's clients of
+   * iDrive's services (Bluetooth, the speech scenario) are held by the
+   * manager on its descriptor 3, under the package's policy (seam S15).
+   * Without it, the daemon opens them itself. */
+  int dsi_fd = -1;
+  const char* dsi = getenv(aa::kDsiFdVar);
+  if (lc.has_cap("dsi") && dsi && nbt::app::parse_int_range(dsi, 3, 1023, &dsi_fd)) {
+    char fd[4];
+    snprintf(fd, sizeof(fd), "%d", aa::kDaemonDsiFd);
+    if (!aa::add_env(&settings, aa::kDsiFdVar, fd)) return 1;
+    daemon.pass_fd(aa::kDaemonDsiFd, dsi_fd);
+    log_info("DSI: through the manager (daemon fd %d)", aa::kDaemonDsiFd);
+  } else if (dsi && !aa::add_env(&settings, aa::kDsiFdVar, "")) {
+    return 1;
+  }
   /* NBT Manager composes the panel (capabilities `hold` and `panel`): granted
    * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
    * S11). Otherwise (an older manager, another application has them) it

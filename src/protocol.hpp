@@ -81,6 +81,11 @@ const int kDaemonMicFd = 5;
 // connections (route guidance, the media list) open through it (seam S12).
 const char kSomeipFdVar[] = "NBT_SOMEIP_FD";  // upstream: milestone-7/src/cluster/someip_link.hpp
 const int kDaemonSomeipFd = 4;
+// NBT Manager's DSI clients (capability `dsi`, bridge 1.19), handed on to the
+// daemon as its descriptor 3: its clients of iDrive's services (Bluetooth GAP,
+// the speech scenario) are held by the manager (seam S15).
+const char kDsiFdVar[] = "NBT_DSI_FD";  // upstream: milestone-7/src/dsi_bridge.cpp
+const int kDaemonDsiFd = 3;
 // The cluster driver, always worked out by the daemon from the car's MOST
 // registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
 // (seam S13).

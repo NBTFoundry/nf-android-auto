@@ -96,6 +96,7 @@ v1.9.125: 160 lines in fourteen NBT-AAD files.
 | S12 | `nbtfoundry-v1.9.125`, `src/cluster/someip_link.hpp`; hooks in `cluster/j29_client.cpp`, `cluster/ric_list_client.cpp`, `cluster/ric_media.cpp` | Built with `NBT_SOMEIP_LINK` and given `NBT_SOMEIP_FD` (capability `someip`, bridge 1.18), the daemon's TCP connections to the KOMBI (160.48.199.96:30502: J29 route guidance, the RIC media list) are links NBT Manager opens with the SDK's `nbt::app::Someip`, under the package's policy; the J29 emergency cancel goes as last words the manager delivers after the daemon ended. The media list's `/dev/bpf` sniff stays the daemon's. Host-tested by `tests/someip_link_test.cpp` |
 | S13 | `nbtfoundry-v1.9.125`, `src/cluster/cluster_auto.{hpp,cpp}`, `src/most/bridge.cpp` (S6's file); hook in `nbt_env.hpp` (`clusterProfile()`) | Built with `NBT_CLUSTER_AUTO`, `NBT_CLUSTER=auto` (the adapter always sets it) picks the cluster driver from the car's MOST registry, read from NBT Manager's bridge before the MOST client starts: the F-series HUD terminal 82/00 on a ring node gives `6wa`, anything else `j29` (the KOMBI over SOME/IP). The records read for it reach the client once it starts. Host-tested by `tests/cluster_auto_test.cpp` |
 | S14 | `nbtfoundry-v1.9.125`, `src/aa_cryptor_sdk.cpp`; hooks in `aa_cryptor.{hpp,cpp}` | Built with `NBT_SDK_TLS`, the session's TLS runs on the SDK's `nbt::app::TlsClient` (mbedTLS, `libnbt-tls`) instead of the car's OpenSSL: same head unit certificate and key, sent byte for byte (its dates carry UTC offsets, which the SDK takes). The daemon no longer links libssl or libcrypto. Host-tested by `tests/tls_seam_test.cpp` |
+| S15 | `nbtfoundry-v1.9.125`, `src/dsi_bridge.{hpp,cpp}`; hooks in `dsi_client.{hpp,cpp}` | Built with `NBT_DSI_BRIDGE` and given `NBT_DSI_FD` (capability `dsi`, bridge 1.19), the daemon's DSI clients (Bluetooth GAP, the hands-free audio service) are clients NBT Manager opens with the SDK's `nbt::app::Dsi`, under the package's policy: open, requests and notifications go to the manager, attach, detach and data come back. Not granted, `NBT_DSI_FD=`, and the daemon registers with iDrive's DSI itself. Host-tested by `tests/dsi_bridge_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -174,6 +175,19 @@ whose requests it checks (seam S12). Not granted, `NBT_SOMEIP_FD=`, and the
 daemon connects to the KOMBI itself. Still the daemon's own: the media
 list's `/dev/bpf` sniff (opt-in `NBT_KOMBI_TRACKS`) and the iDrive-route
 check that reads `sloginfo`.
+
+## DSI: through the manager
+
+The package declares `dsi` optional (bridge 1.19) with the Bluetooth GAP
+client (`BSS_GAP.SGBluetoothGap` 35.0: requests 13, 18, 2e-2f;
+notifications 80000000-80000001, 80000007-8000000b) and the hands-free audio
+service (`Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio` 1.0: requests
+3-4) as its policy (`release/package.base`, checked against the pin by
+`make check-protocol`). Granted, the adapter hands the manager's channel to
+the daemon as its descriptor 3 (`NBT_DSI_FD=3`): each DSI client is one the
+manager opens and whose requests and notifications it checks (seam S15).
+Not granted, `NBT_DSI_FD=`, and the daemon registers with iDrive's DSI
+itself.
 
 ## Bridge 1.6: what the plugin did
 

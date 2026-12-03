@@ -14,7 +14,9 @@ the build instead of the car:
 - every number of the package's MOST policy (release/package.base,
   --bridge-most: function blocks, functions, device-control keys) is a hex
   constant in the daemon's sources;
-- every service of its SOME/IP policy (--bridge-someip) is one too.
+- every service of its SOME/IP policy (--bridge-someip) is one too;
+- every role and interface of its DSI policy (--bridge-dsi) is a quoted word
+  in the daemon's sources, and every id a number there.
 
     check_protocol.py --upstream third_party/nbt-aad/milestone-7
 """
@@ -42,11 +44,12 @@ def has_word(text, word):
 
 def sources(upstream):
     texts = []
-    for base, _, names in os.walk(os.path.join(upstream, "src")):
-        for name in names:
-            if name.endswith((".cpp", ".hpp", ".h", ".c")):
-                with open(os.path.join(base, name), errors="replace") as f:
-                    texts.append(f.read())
+    for folder in ("src", "include"):
+        for base, _, names in os.walk(os.path.join(upstream, folder)):
+            for name in names:
+                if name.endswith((".cpp", ".hpp", ".h", ".c")):
+                    with open(os.path.join(base, name), errors="replace") as f:
+                        texts.append(f.read())
     return "\n".join(texts)
 
 
@@ -183,6 +186,30 @@ def check_someip_policy(upstream, errors):
     return count
 
 
+def check_dsi_policy(upstream, errors):
+    with open(os.path.join(ROOT, "release/package.base")) as f:
+        lines = [line.strip() for line in f]
+    if "--bridge-dsi" not in lines:
+        return 0
+    policy = lines[lines.index("--bridge-dsi") + 1]
+    text = sources(upstream)
+    count = 0
+    for rule in policy.split(","):
+        name, _, requests, notifications = rule.split(":")
+        for word in name.split("."):
+            count += 1
+            if '"%s"' % word not in text:
+                errors.append("package.base dsi policy %s: \"%s\" is not in the daemon's sources" % (name, word))
+        for items in (requests, notifications):
+            for item in items.split("+") if items != "-" else []:
+                for number in item.split("-"):
+                    count += 1
+                    if not has_hex(text, number) and not re.search(r"=\s*%d\s*;" % int(number, 16), text):
+                        errors.append("package.base dsi policy %s: 0x%s is not in the daemon's sources" % (
+                            name, number))
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--upstream", required=True, help="NBT-AAD's milestone folder")
@@ -190,12 +217,13 @@ def main():
     errors = []
     facts = check_facts(args.upstream, errors) + check_log_lines(args.upstream, errors)
     settings = check_settings(args.upstream, errors)
-    most = check_most_policy(args.upstream, errors) + check_someip_policy(args.upstream, errors)
+    most = (check_most_policy(args.upstream, errors) + check_someip_policy(args.upstream, errors)
+            + check_dsi_policy(args.upstream, errors))
     if errors:
         print("The pinned NBT-AAD differs from what the adapter assumes:")
         print("\n".join("  " + e for e in errors))
         sys.exit(1)
-    print("OK: %d protocol facts, %d settings and %d MOST and SOME/IP policy numbers match %s" % (
+    print("OK: %d protocol facts, %d settings and %d MOST, SOME/IP and DSI policy numbers match %s" % (
         facts, settings, most, args.upstream))
 
 

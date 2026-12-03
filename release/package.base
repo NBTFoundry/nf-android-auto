@@ -35,15 +35,20 @@
 # instrument cluster open through the manager (seam S12), with this policy:
 # route guidance (b006) and the media list (b00e), the methods the daemon
 # sends; else it connects itself. tools/check_protocol.py finds the services.
+# Optional `dsi` (bridge 1.19): the daemon's clients of iDrive's services held
+# by the manager (seam S15), with this policy: Bluetooth GAP (the device and
+# service lists, the SPP record Android Auto's wireless start needs, the
+# phone's link requests) and the speech scenario (add, remove); else it opens
+# them itself. tools/check_protocol.py finds the names and ids.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.18
+1.19
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip
+status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
@@ -52,6 +57,8 @@ tcp:5277@uap0+wfd0
 rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:15.02
 --bridge-someip
 kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b
+--bridge-dsi
+BSS_GAP.SGBluetoothGap:35.0:13+18+2e-2f:80000000-80000001+80000007-8000000b,Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio:1.0:3-4:-
 # What the phone app shows before an install (NBT Manager's PROTOCOL.md,
 # "Package information"); tools/package_args.py adds the NBT-AAD version.
 --property
