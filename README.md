@@ -72,9 +72,10 @@ under Android Auto, steps aside for the reverse camera, park assist, camera
 views and screens the car opens, keeps Android Auto during calls, feeds the
 daemon its car data and has the manager open its port in the packet filter;
 see [docs/upstream-interface.md](docs/upstream-interface.md). The package
-declares bridge 1.14 for the touch screen through the manager and carries
-what the phone app shows before an install (the NBT-AAD version, the project,
-its licence and notice), so it needs NBT Manager 0.19.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+declares bridge 1.16 (the touch screen, the iDrive controller and the
+microphone through the manager) and carries what the phone app shows before an
+install (the NBT-AAD version, the project, its licence and notice), so it needs
+NBT Manager 0.21.3 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid
@@ -127,7 +128,7 @@ key after approval (the `release` environment, secret `APPS_SIGNING_KEY`, tags
 repository's own version (the sequence is X·10⁶ + Y·10³ + Z); each release
 names the NBT-AAD commit it carries. `release/sdk.ref` is the SDK commit that
 both the release and `ci.yml` build against:
-[SDK 0.2.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.2.0). A local test package takes
+[SDK 0.6.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.6.0). A local test package takes
 `APP_VERSION` and `APP_SEQ`.
 
 ## Settings
