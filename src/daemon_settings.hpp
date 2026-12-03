@@ -9,7 +9,7 @@ namespace aa {
 /* What the manager's settings give the daemon (src/settings.def): variables
  * for its environment and flag files in its data folder. */
 struct DaemonSettings {
-  enum { kEnvMax = 24, kEntryMax = 320, kFlagsMax = 8 }; /* entries: paths in the data folder */
+  enum { kEnvMax = 32, kEntryMax = 320, kFlagsMax = 8 }; /* entries: paths in the data folder */
   char env_text[kEnvMax][kEntryMax];
   char* env[kEnvMax + 1]; /* NAME=value entries, NULL-terminated */
   unsigned env_count;

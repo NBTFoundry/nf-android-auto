@@ -9,10 +9,10 @@ android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.16
+1.17
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic
+status,hold,car-data,net,companion,most,touch,controller,mic,panel
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net

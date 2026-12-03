@@ -15,7 +15,8 @@ filter (docs/upstream-interface.md, "Bridge 1.6").
 
 ## What you need
 
-- NBT Manager 0.3.1 or later on the car, and its phone app, paired.
+- NBT Manager 0.22.0 or later on the car (bridge 1.17), and its phone app,
+  paired.
 - **No NBT-AAD hand install**: its plugin (`libNbtAad.so`) would hold iDrive
   too. If it is still there, uninstall it first.
 - From the kit folder: the candidate `android-auto-<version>.nbt`, a second one
@@ -44,6 +45,7 @@ filter (docs/upstream-interface.md, "Bridge 1.6").
 | B8 | A call (incoming or from Android Auto) | Android Auto stays; after the call the knob still drives it |
 | B9 | A screen the car opens (a Check Control message) | Android Auto steps aside; the manager's **android-auto** entry brings it back |
 | B10 | Setting **Video decoder** `nbt-aad`, start again; then `sdk` (the default) again | The same picture both times: the whole width, the bottom margin cut, nothing cut on the left or top |
+| B11 | Turn the volume with Android Auto shown; then minimize it (BACK held) and turn it again | The volume pill over Android Auto; iDrive's own bar once minimized, never a black screen in between |
 
 ## C. NBT-AAD's own features
 
@@ -77,7 +79,9 @@ then start it again. NBT Manager's **Native audio** on **Media**.
   (the daemon's own log is copied in when it ends). Lines `bridge: ...` show
   each hold request, car value and step aside; `controller: through the
   manager` and the daemon's `[Knob] iDrive controller from NBT Manager` that
-  the knob comes from the manager (B3-B5).
+  the knob comes from the manager (B3-B5); `panel: composed by the manager`
+  that NBT Manager places the picture (B1, B4-B9, B11: with the manager's
+  debug log on, its lines `host android-auto: panel shown (<n> ms)`).
 - If anything failed: the car's page › **iDrive log** › **Share**, or the
   phone's **Collect everything** (Install NBT Manager on a car › More tools,
   over the Wi-Fi ENET adapter).

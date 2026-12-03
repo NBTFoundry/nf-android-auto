@@ -51,12 +51,14 @@ ASAN_APP := $(BUILD_DIR)/nbt-android-auto-asan
 UNIT_TEST := $(BUILD_DIR)/adapter-test
 # The seams on the host: S1, NBT-AAD's folders under NBT_DATA_DIR; S6, its
 # MOST client over a socket pair; S7, its video through the SDK's decoder;
-# S8, its knob input from the manager's controller states.
+# S8, its knob input from the manager's controller states; S11, the panel
+# composed by the manager.
 MANAGED_PATHS_TEST := $(BUILD_DIR)/managed-paths-test
 MOST_BRIDGE_TEST := $(BUILD_DIR)/most-bridge-test
 SDK_VIDEO_TEST := $(BUILD_DIR)/sdk-video-test
 CONTROLLER_FEED_TEST := $(BUILD_DIR)/controller-feed-test
 AUDIO_SEAMS_TEST := $(BUILD_DIR)/audio-seams-test
+PANEL_MANAGED_TEST := $(BUILD_DIR)/panel-managed-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -115,6 +117,10 @@ $(MANAGED_PATHS_TEST): tests/managed_paths_test.cpp $(AAD_DIR)/src/nbt_paths.hpp
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++11 -O1 -g -Wall -I$(AAD_DIR)/src -I$(AAD_DIR)/include $< -o $@
 
+$(PANEL_MANAGED_TEST): tests/panel_managed_test.cpp $(AAD_DIR)/src/panel_managed.hpp
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $< -o $@
+
 $(SDK_VIDEO_TEST): tests/sdk_video_test.cpp $(AAD_DIR)/src/video_sdk.cpp $(AAD_DIR)/src/video_sdk.hpp \
 		$(AAD_DIR)/src/nbt_env.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
@@ -139,7 +145,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
-	$(AUDIO_SEAMS_TEST)
+	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -148,6 +154,7 @@ test: host check-protocol
 	$(SDK_VIDEO_TEST)
 	$(CONTROLLER_FEED_TEST)
 	$(AUDIO_SEAMS_TEST)
+	$(PANEL_MANAGED_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -213,9 +220,11 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcry
 # NBT_CONTROLLER_FEED: its knob input from the manager's controller states
 # when granted (seam S8), read on the S6 client's thread. NBT_SPEECH_MIX: its
 # voice prompts through the manager's mixer (seam S9). NBT_MIC_FEED: the car's
-# microphone from the manager when granted (seam S10).
+# microphone from the manager when granted (seam S10). NBT_MANAGED_PANEL: no
+# LayerManagerControl for its surfaces when the manager composes them (S11).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
-	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
+	-idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)

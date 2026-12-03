@@ -477,6 +477,33 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_panel_from_the_manager_reaches_the_daemon(self):
+        """Granted `hold` and `panel` with the daemon's own surfaces, the daemon
+        gets NBT_PANEL and its picture's surface, and runs no
+        LayerManagerControl for them (seam S11). Other surfaces, or no grant:
+        NBT_PANEL= instead, and it places them itself."""
+        hold_path = os.path.join(self.shmem, "nbt-bridge1-android-auto.hold")
+        answer_path = os.path.join(self.shmem, "nbt-bridge1-android-auto.hmi")
+        for caps, panel, passed in (("status,hold,panel", "1282,1281,1283", "1282,1281,1283"),
+                                    ("status,hold,panel", "1290,1281,1283", ""),
+                                    ("status,hold", "1282,1281,1283", "")):
+            hold_fd = self.track(os.open(hold_path, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o600))
+            proc, ready_r = self.launch(mode="connected", extra_fds=(hold_fd,), extra_env={
+                "NBT_BRIDGE": "1.17", "NBT_BRIDGE_CAPS": caps, "NBT_HOLD_FD": str(hold_fd),
+                "NBT_HOLD_STATE": answer_path, "NBT_PANEL": panel})
+            os.close(hold_fd)
+            self.fds.remove(hold_fd)
+            self.assertEqual(read_byte(ready_r, 5), b"R")
+            start = self.records("start")[-1]
+            self.assertEqual(start["env"]["NBT_PANEL"], passed, caps + " " + panel)
+            if passed:
+                self.assertEqual(start["env"]["NBT_AA_SURFACE"], "1282")
+            proc.send_signal(signal.SIGTERM)
+            code, out = self.finish(proc)
+            self.assertEqual(code, 0, out)
+            self.assertEqual("panel: composed by the manager (surfaces 1282,1281,1283)" in out,
+                             bool(passed))
+
     def test_controller_from_the_manager_reaches_the_daemon_with_its_most_socket(self):
         """Granted `controller` with `hold` and `most`, the daemon gets the
         manager's controller states as its descriptor 7 (NBT_CONTROLLER_FD=7)
@@ -700,13 +727,13 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_116_and_its_page(self):
+    def test_package_declares_bridge_117_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.16")  # mic
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.17")  # panel
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller,mic")
+                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel")
         # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
         # navigation terminal, the steering wheel's device control (the
         # controller's come with `controller`); the manager's limits.

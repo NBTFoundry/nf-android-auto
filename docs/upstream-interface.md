@@ -79,7 +79,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 102 lines in ten NBT-AAD files.
+v1.9.125: 136 lines in eleven NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -92,6 +92,7 @@ v1.9.125: 102 lines in ten NBT-AAD files.
 | S8 | `nbtfoundry-v1.9.125`, `src/car/controller_feed.{hpp,cpp}`; hooks in `car/ccs_input.cpp`, `car/input_activity.cpp`, a second descriptor in S6's `most/bridge.{hpp,cpp}` | Built with `NBT_CONTROLLER_FEED`, the knob input (CcsInput) and the driver-input check (InputActivity) take NBT Manager's decoded controller (`NBT_CONTROLLER_FD`, bridge 1.15) instead of the controller's MOST messages: read on S6's thread, so the events reach the daemon where they did, as CcsDecoder's (the same keycodes, `NBT_KEY_<SLOT>`, `NBT_KNOB_INVERT`, one tilt at a time, made-up releases with `cancel`). No E5 route or device control then; the steering wheel stays on MOST. Host-tested by `tests/controller_feed_test.cpp` |
 | S9 | `nbtfoundry-v1.9.125`, `src/audio/speech_mix.{hpp,cpp}`; hooks in `audio/speech_out.cpp` | Built with `NBT_SPEECH_MIX`, the guidance channel (ch 8) goes to NBT Manager's mixer (`NBT_AUDIO_MIXER`, the SDK's `MixPrompts`) instead of the daemon's own A2I endpoint and nav prompt focus: the mixer plays each prompt on the navigation prompter with that focus, or in its mix, and lowers the rest meanwhile. A queue and a thread of its own, so the session thread never waits; a lost connection is made again at once, then every 5 s, and meanwhile browser mode keeps guidance in its own mix. Only where NBT-AAD speaks prompts at all (`NBT_SPEECH`); `NBT_SPEECH_MIX=0` or a mixer refusing prompts: its own path. Host-tested by `tests/audio_seams_test.cpp` |
 | S10 | `nbtfoundry-v1.9.125`, `src/audio/mic_feed.{hpp,cpp}`; hooks in `audio/mic_uplink.{hpp,cpp}` | Built with `NBT_MIC_FEED`, the standalone uplink (Bluetooth and browser audio modes) asks NBT Manager for the microphone on `NBT_MIC_FD` (capability `mic`, bridge 1.16) and passes its 16 kHz samples on as the A2I capture did, read with the SDK's `nbt::mic::Input` on a thread of its own; it opens no A2I endpoint then. A2I audio mode keeps its own capture. Host-tested by `tests/audio_seams_test.cpp` |
+| S11 | `nbtfoundry-v1.9.125`, `src/panel_managed.hpp`; hooks in `video_manager.cpp`, `volume_osd.cpp` | Built with `NBT_MANAGED_PANEL` and given `NBT_PANEL=1282,1281,1283` (capability `panel`, bridge 1.17), the daemon runs no LayerManagerControl for its picture, its volume pill or surface 256: it sets only its Screen windows' own properties, and NBT Manager composes layer 0x80000000 as its hold requests say. The favourites strip keeps its own visibility and capture. Host-tested by `tests/panel_managed_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -142,6 +143,21 @@ the daemon opens the car's microphone itself. Voice prompts need no
 capability: the daemon finds the mixer in `NBT_AUDIO_MIXER` (seam S9). With
 both, the daemon no longer uses the car's A2I library in Bluetooth and browser
 audio modes; it still links it for A2I audio mode.
+
+## Display: composed by the manager
+
+The package declares `panel` optional with `hold` (bridge 1.17). Granted the
+daemon's own surfaces (`NBT_PANEL=1282,1281,1283`: the picture, the volume
+pill, the favourites strip), the adapter passes them on with
+`NBT_AA_SURFACE=1282`, and the daemon runs no LayerManagerControl for them
+(seam S11). NBT Manager then composes layer 0x80000000 from the hold
+requests the adapter already writes: `hold` the pill over the picture with
+iDrive's surface 256 hidden, `peek` the strip over both with 256 behind it,
+`release` 256 alone. Not granted (an older manager, other surfaces),
+`NBT_PANEL=`, and the daemon places its surfaces itself. Still the
+daemon's own: the strip's visibility and its capture of 256
+(`LayerManagerControl dump`), the CarPlay check (`get surface 1280`), the
+panel size (`get screen 0`) and the opt-in `NBT_DIAG` dump.
 
 ## Bridge 1.6: what the plugin did
 

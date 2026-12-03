@@ -295,6 +295,25 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (getenv(aa::kMicFdVar) && !aa::add_env(&settings, aa::kMicFdVar, "")) {
     return 1;
   }
+  /* NBT Manager composes the panel (capabilities `hold` and `panel`): granted
+   * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
+   * S11). Otherwise (an older manager, another application has them) it
+   * places them itself. */
+  int picture = 0, overlay = 0, bar = 0;
+  if (lc.panel_surfaces(&picture, &overlay, &bar) &&
+      picture == static_cast<int>(aa::kPanelPicture) &&
+      overlay == static_cast<int>(aa::kPanelOverlay) && bar == static_cast<int>(aa::kPanelBar)) {
+    char panel[40], surface[8];
+    snprintf(panel, sizeof(panel), "%d,%d,%d", picture, overlay, bar);
+    snprintf(surface, sizeof(surface), "%d", picture);
+    if (!aa::add_env(&settings, aa::kPanelVar, panel) ||
+        !aa::add_env(&settings, aa::kAaSurfaceVar, surface)) {
+      return 1;
+    }
+    log_info("panel: composed by the manager (surfaces %s)", panel);
+  } else if (getenv(aa::kPanelVar) && !aa::add_env(&settings, aa::kPanelVar, "")) {
+    return 1;
+  }
   /* NBT Manager's touch frames while iDrive is held for Android Auto
    * (capabilities `hold` and `touch`): relayed to the daemon's own touch
    * forwarder on a loopback port it binds instead of the car's. Without them

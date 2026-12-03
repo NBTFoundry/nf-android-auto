@@ -72,10 +72,10 @@ under Android Auto, steps aside for the reverse camera, park assist, camera
 views and screens the car opens, keeps Android Auto during calls, feeds the
 daemon its car data and has the manager open its port in the packet filter;
 see [docs/upstream-interface.md](docs/upstream-interface.md). The package
-declares bridge 1.16 (the touch screen, the iDrive controller and the
-microphone through the manager) and carries what the phone app shows before an
-install (the NBT-AAD version, the project, its licence and notice), so it needs
-NBT Manager 0.21.3 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+declares bridge 1.17 (the touch screen, the iDrive controller, the
+microphone and the picture's place on the panel through the manager) and
+carries what the phone app shows before an install (the NBT-AAD version, the
+project, its licence and notice), so it needs NBT Manager 0.22.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid

@@ -76,6 +76,15 @@ const int kDaemonControllerFd = 7;
 // there and reads it instead of opening the car's microphone (seam S10).
 const char kMicFdVar[] = "NBT_MIC_FD";  // upstream: milestone-7/src/audio/mic_feed.cpp
 const int kDaemonMicFd = 5;
+// The panel composed by NBT Manager (capabilities `hold` and `panel`, bridge
+// 1.17): the surfaces granted, passed on when they are the daemon's own (its
+// picture, volume pill and favourites strip), with the picture's surface; it
+// then runs no LayerManagerControl for them (seam S11).
+const char kPanelVar[] = "NBT_PANEL";  // upstream: milestone-7/src/panel_managed.hpp
+const char kAaSurfaceVar[] = "NBT_AA_SURFACE";  // upstream: milestone-7/src/video_manager.cpp
+const unsigned kPanelPicture = 1282;  // upstream: milestone-7/src/video_manager.cpp
+const unsigned kPanelOverlay = 1281;  // upstream: milestone-7/src/volume_osd.hpp
+const unsigned kPanelBar = 1283;      // upstream: milestone-7/src/favourite_composition.hpp
 // The touch screen through NBT Manager (capabilities `hold` and `touch`): the
 // port the daemon's touch forwarder binds, here a loopback one the adapter
 // relays the manager's frames to (src/touch_relay.cpp), and "0" so that it
