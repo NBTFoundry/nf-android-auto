@@ -9,6 +9,8 @@ the build instead of the car:
 - every row of src/settings.def follows NBT Manager's setting rules, and its
   daemon variable or flag name, and each word it gives, are in the daemon's
   sources;
+- every log line start the adapter watches for (a "// upstream log: <file>"
+  line in src/*.cpp, then the constant) begins a string in that file;
 - every number of the package's MOST policy (release/package.base,
   --bridge-most: function blocks, functions, device-control keys) is a hex
   constant in the daemon's sources.
@@ -28,6 +30,8 @@ FACT = re.compile(r'^\s*const\s+(?:char\s+(\w+)\[\]\s*=\s*"([^"]*)"|unsigned\s+(
                   r'\s*;\s*//\s*upstream:\s*(\S+)')
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,15}$")
 CHOICE = re.compile(r"^[a-z0-9_-]{1,12}$")
+LOG_NOTE = re.compile(r'^\s*//\s*upstream log:\s*(\S+)\s*$')
+LOG_LINE = re.compile(r'^\s*const\s+char\s+(\w+)\[\]\s*=\s*"([^"]*)"\s*;')
 GENERIC_VALUES = {"-", "0", "1"}  # no word to find: unset, off, on
 
 
@@ -66,6 +70,36 @@ def check_facts(upstream, errors):
             if not found:
                 errors.append("protocol.hpp:%d %s = %s: not in %s" % (
                     number, name, match.group(2) or match.group(4), match.group(5)))
+    return count
+
+
+def check_log_lines(upstream, errors):
+    count = 0
+    src = os.path.join(ROOT, "src")
+    for name in sorted(os.listdir(src)):
+        if not name.endswith(".cpp"):
+            continue
+        with open(os.path.join(src, name)) as f:
+            lines = f.read().split("\n")
+        for number, (note_line, line) in enumerate(zip(lines, lines[1:]), 2):
+            note = LOG_NOTE.match(note_line)
+            match = LOG_LINE.match(line) if note else None
+            if not note:
+                continue
+            if not match:
+                errors.append("%s:%d: an upstream log note without a constant after it" % (name, number))
+                continue
+            count += 1
+            path = os.path.join(upstream, os.path.relpath(note.group(1), "milestone-7"))
+            try:
+                with open(path, errors="replace") as source:
+                    text = source.read()
+            except OSError:
+                errors.append("%s:%d %s: no %s" % (name, number, match.group(1), path))
+                continue
+            if '"' + match.group(2) not in text:
+                errors.append("%s:%d %s = %r: no string in %s begins so" % (
+                    name, number, match.group(1), match.group(2), note.group(1)))
     return count
 
 
@@ -137,7 +171,7 @@ def main():
     parser.add_argument("--upstream", required=True, help="NBT-AAD's milestone folder")
     args = parser.parse_args()
     errors = []
-    facts = check_facts(args.upstream, errors)
+    facts = check_facts(args.upstream, errors) + check_log_lines(args.upstream, errors)
     settings = check_settings(args.upstream, errors)
     most = check_most_policy(args.upstream, errors)
     if errors:

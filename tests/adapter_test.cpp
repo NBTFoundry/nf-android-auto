@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Unit tests: the settings table as the daemon receives it, the status and
-// state records, the daemon log's copy, bridge 1.6's words and hold rules.
+// state records, the daemon log's copy, bridge 1.6's words and hold rules,
+// the watch for a taken Android Auto port.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,7 @@
 #include "daemon_log.hpp"
 #include "daemon_settings.hpp"
 #include "daemon_status.hpp"
+#include "listener_watch.hpp"
 #include "phone_page.hpp"
 #include "nbt/app/settings.hpp"
 
@@ -330,6 +332,75 @@ void test_aside_rules() {
   unsetenv("NF_AA_SHMEM_DIR");
 }
 
+void append(const char* path, const char* text, const char* mode = "a") {
+  FILE* f = fopen(path, mode);
+  CHECK(f != NULL);
+  if (!f) return;
+  fputs(text, f);
+  fclose(f);
+}
+
+void test_listener_watch() {
+  const char kTaken[] =
+      "[TcpServer] could not bind 172.16.222.1:5277 (Address already in use) nor wfd0; listening "
+      "on all interfaces";
+  CHECK(aa::listener_taken_line(kTaken));
+  CHECK(!aa::listener_taken_line(
+      "[TcpServer] could not bind 172.16.222.1:5277 (Can't assign requested address) nor wfd0; "
+      "listening on all interfaces"));
+  CHECK(
+      !aa::listener_taken_line("[TcpServer] listening on 172.16.222.1:5277 (NBT_ALT_WIFI=DIRECT)"));
+
+  char dir[] = "/tmp/nf-aa-listener-XXXXXX";
+  CHECK(mkdtemp(dir) != NULL);
+  setenv("NF_AA_SHMEM_DIR", dir, 1);
+  char path[256];
+  snprintf(path, sizeof(path), "%s/nbt-aad.log", dir);
+  char line[256];
+  snprintf(line, sizeof(line), "%s\n", kTaken);
+
+  aa::ListenerWatch w;
+  w.reset(); /* no log yet */
+  CHECK(!w.poll(1000));
+  append(path, "[Main] started\n", "w");
+  CHECK(!w.poll(2000));
+  append(path, "[TcpServer] could not bind 172.16.222.1:5277 (Address ");
+  CHECK(!w.poll(3000)); /* half a line */
+  append(path, "already in use) nor wfd0; listening on all interfaces\n");
+  CHECK(!w.poll(3500)); /* at most once a second */
+  CHECK(w.poll(4000));
+  CHECK(w.poll(4001)); /* until reset */
+
+  /* A start: what the last daemon logged is not read again. */
+  w.reset();
+  CHECK(!w.poll(5000));
+  append(path, "[Main] more\n");
+  CHECK(!w.poll(6000));
+  /* The next daemon's fresh log (shorter than before), then the line. */
+  append(path, "[Main] started\n", "w");
+  CHECK(!w.poll(7000));
+  append(path, line);
+  CHECK(w.poll(8000));
+
+  /* A line too long for the watch is not the one, the next is. */
+  w.reset();
+  append(path, "", "w");
+  CHECK(!w.poll(9000));
+  char longline[2048];
+  memset(longline, 'x', sizeof(longline));
+  memcpy(longline + 1024, kTaken, strlen(kTaken));
+  longline[sizeof(longline) - 2] = '\n';
+  longline[sizeof(longline) - 1] = '\0';
+  append(path, longline);
+  CHECK(!w.poll(10000));
+  append(path, line);
+  CHECK(w.poll(11000));
+
+  unlink(path);
+  rmdir(dir);
+  unsetenv("NF_AA_SHMEM_DIR");
+}
+
 }  // namespace
 
 int main() {
@@ -343,6 +414,7 @@ int main() {
   test_add_env();
   test_bridge_words();
   test_aside_rules();
+  test_listener_watch();
   if (g_failures) {
     fprintf(stderr, "%d adapter checks failed\n", g_failures);
     return 1;

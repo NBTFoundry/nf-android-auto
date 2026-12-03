@@ -19,6 +19,7 @@
 #include "daemon_log.hpp"
 #include "daemon_settings.hpp"
 #include "daemon_status.hpp"
+#include "listener_watch.hpp"
 #include "nbt/app/clock.hpp"
 #include "nbt/app/lifecycle.hpp"
 #include "nbt/app/log.hpp"
@@ -44,6 +45,9 @@ const unsigned kLoopMs = 100;
 const unsigned kRestartTermMs = 3000;
 const unsigned kRestartKillMs = 10000;
 const unsigned kRestartAnswerMs = 10000;
+/* Restarts for a taken Android Auto port (src/listener_watch.hpp) in one
+ * run: a port held by something the restart does not free stays taken. */
+const int kTakenRestartsMax = 3;
 
 /* The manager's health check: the daemon loads here, nothing else is touched
  * (no Bluetooth, Wi-Fi, firewall or screen). */
@@ -98,8 +102,17 @@ struct Restart {
   bool termed, killed;
 };
 
+void begin_restart(Restart& r, Lifecycle& lc, aa::DaemonBridge& bridge, aa::Daemon& daemon) {
+  bridge.poll(lc, daemon, NULL, monotonic_ms()); /* releases the hold */
+  daemon.send(aa::kQuit);
+  r.step = Restart::kStopping;
+  r.since_ms = monotonic_ms();
+  r.termed = r.killed = false;
+}
+
 /* One step of a restart; false when the new daemon cannot start or answer. */
-bool restart_step(Restart& r, aa::Daemon& daemon, char* const* env, uint64_t now) {
+bool restart_step(Restart& r, aa::Daemon& daemon, aa::ListenerWatch& listener, char* const* env,
+                  uint64_t now) {
   int status = 0;
   if (r.step == Restart::kStopping) {
     if (daemon.running(&status)) {
@@ -108,6 +121,10 @@ bool restart_step(Restart& r, aa::Daemon& daemon, char* const* env, uint64_t now
       return true;
     }
     log_info("restart: daemon stopped, status 0x%x", static_cast<unsigned>(status));
+    /* What it started and left (a child holding its old listener) goes too. */
+    const int left = aa::signal_group_leftovers(SIGKILL);
+    if (left) log_info("restart: %d process(es) the daemon left stopped", left);
+    listener.reset();
     if (!daemon.start(env)) return false;
     r.step = Restart::kStarting;
     r.since_ms = now;
@@ -130,7 +147,7 @@ bool restart_step(Restart& r, aa::Daemon& daemon, char* const* env, uint64_t now
 }
 
 /* The started daemon, until it ends or the manager stops the application. */
-int watch(Lifecycle& lc, aa::Daemon& daemon, char* const* env) {
+int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* const* env) {
   if (!await_answer(lc, daemon) || !lc.send_ready()) {
     daemon.stop();
     return 1;
@@ -140,6 +157,8 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, char* const* env) {
   aa::PhonePage phone;
   log_info("phone page %s", phone.init() ? "on" : "off");
   Restart restart = {Restart::kNone, 0, false, false};
+  int taken_restarts = 0;
+  bool taken_reported = false;
   int misses = 0;
   uint64_t last_ping = monotonic_ms();
   while (!lc.stopping()) {
@@ -147,17 +166,13 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, char* const* env) {
     phone.show(aa::current_status_label("Starting"), lc.settings(), restarting);
     if (phone.restart_requested() && !restarting) {
       log_info("phone: restarting Android Auto");
-      bridge.poll(lc, daemon, NULL, monotonic_ms()); /* releases the hold */
-      daemon.send(aa::kQuit);
-      restart.step = Restart::kStopping;
-      restart.since_ms = monotonic_ms();
-      restart.termed = restart.killed = false;
+      begin_restart(restart, lc, bridge, daemon);
       continue;
     }
     if (restarting) {
       const uint64_t now = monotonic_ms();
       lc.tick(now, "Restarting", NULL);
-      if (!restart_step(restart, daemon, env, now)) {
+      if (!restart_step(restart, daemon, listener, env, now)) {
         daemon.stop();
         return 1;
       }
@@ -179,6 +194,22 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, char* const* env) {
     const uint64_t now = monotonic_ms();
     aa::DaemonState state;
     bridge.poll(lc, daemon, own_state(daemon, &state), now);
+    if (listener.poll(now)) {
+      if (taken_restarts < kTakenRestartsMax) {
+        ++taken_restarts;
+        log_info(
+            "daemon: its Android Auto port is taken by a socket it no longer owns (\"Address "
+            "already in use\"), the phone would connect to nothing: restarting it (%d of %d)",
+            taken_restarts, kTakenRestartsMax);
+        begin_restart(restart, lc, bridge, daemon);
+        continue;
+      }
+      if (!taken_reported) {
+        taken_reported = true;
+        log_info("daemon: its Android Auto port is still taken after %d restarts: left as is",
+                 kTakenRestartsMax);
+      }
+    }
     if (now - last_ping >= kPingEveryMs) {
       last_ping = now;
       misses = daemon.ping(kPingTimeoutMs) ? 0 : misses + 1;
@@ -282,8 +313,11 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     }
     log_info("touch: through the manager (loopback port %u)", static_cast<unsigned>(touch_port));
   }
+  /* What the daemon logged before this start is not read. */
+  aa::ListenerWatch listener;
+  listener.reset();
   if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
-  const int rc = watch(lc, daemon, settings.env);
+  const int rc = watch(lc, daemon, listener, settings.env);
   aa::copy_daemon_log(); /* what it did, for the log the phone app shares */
   return rc;
 }

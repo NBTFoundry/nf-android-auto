@@ -31,6 +31,7 @@ the start.
 | Ready | The first `pong` on the control port, within 4.5 s |
 | Alive | A `pong` every 2 s; three missed answers stop it as hung |
 | Stop | `quit`, then SIGTERM after 3 s and SIGKILL after 10 s (iDrive's Force Stop) |
+| Restart | From the phone page, or when the daemon logs `[TcpServer] could not bind … (Address already in use)` (its Android Auto port held by a listener a child of an earlier one kept: the phone connects to nothing; NBT-AAD car log #341), at most 3 times a run: stopped as above, then every process left in the application's process group is killed, then started again |
 | Another daemon | One answering on the port whose state record names a process running our copy is a leftover and is stopped; any other (a hand or NBTApps install) is left alone and the start fails with "Another install runs" |
 
 ## Control port

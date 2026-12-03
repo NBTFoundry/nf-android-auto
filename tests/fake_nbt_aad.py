@@ -11,7 +11,9 @@ the adapter uses (src/protocol.hpp), driven by the environment.
   "quit" or SIGTERM.
 - NF_AA_FAKE modes: silent (never answers), crash (exits 3 after 1 s), hang
   (stops answering after 1 s), stubborn (ignores "quit" and SIGTERM),
-  connected (reports a Wi-Fi session).
+  connected (reports a Wi-Fi session), taken (at its first start in
+  NF_AA_SHMEM_DIR: leaves a child process behind, as one holding its old
+  listener, and logs that the Android Auto port is taken).
 - Its own log, nbt-aad.log in NF_AA_SHMEM_DIR, fresh at each start: a start
   line, each word received, a stop line.
 - "fake-overlay <overlay> <preview>" from a test rewrites its state record as
@@ -21,6 +23,7 @@ import json
 import os
 import signal
 import socket
+import subprocess
 import sys
 import time
 
@@ -111,6 +114,13 @@ def main():
         write_records(state, "connected|1|0|1|wifi")
     else:
         write_records(state, "waiting-phone|1|0|1|-")
+    taken_marker = os.path.join(SHMEM, "fake-taken")
+    if MODE == "taken" and not os.path.exists(taken_marker):
+        open(taken_marker, "w").close()
+        child = subprocess.Popen(["sleep", "300"])  # in the daemon's process group
+        log(event="orphan", pid=child.pid)
+        daemon_log("[TcpServer] could not bind 172.16.222.1:5277 (Address already in use) nor wfd0; "
+                   "listening on all interfaces")
     started = time.monotonic()
     while running[0]:
         if MODE == "crash" and time.monotonic() - started > 1.0:

@@ -63,8 +63,8 @@ class AdapterTest(unittest.TestCase):
                 os.close(fd)
             except OSError:
                 pass
-        # A daemon the test left behind (the stubborn one, a leftover).
-        for record in self.records("start"):
+        # A daemon the test left behind (the stubborn one, a leftover), a child of one.
+        for record in self.records("start") + self.records("orphan"):
             try:
                 os.kill(record["pid"], signal.SIGKILL)
             except OSError:
@@ -117,10 +117,11 @@ class AdapterTest(unittest.TestCase):
                         "NBT_COMPANION_FD": "11", "NBT_COMPANION_EVENTS": self.events_path,
                         "NF_AA_TEST_PAGE": self.page_path})
             command = ["bash", "-c", 'exec "$0" "$@" 11<>"$NF_AA_TEST_PAGE"', *command]
+        # In a process group of its own, as NBT Manager starts each application.
         proc = subprocess.Popen(
             command,
             env=env, pass_fds=(ready_w, lease, status_w) + tuple(extra_fds),
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         self.procs.append(proc)
         os.close(ready_w)
         os.close(status_w)
@@ -662,6 +663,34 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         code, out = self.finish(proc, timeout=30)
         self.assertEqual(code, 0, out)
+
+    def test_taken_port_restarts_the_daemon_and_stops_what_it_left(self):
+        proc, ready_r = self.launch(mode="taken")
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        self.assertTrue(self.wait_for(lambda: self.records("orphan")))
+        orphan = self.records("orphan")[0]["pid"]
+        old_pid = self.records("start")[0]["pid"]
+        self.heartbeats_through(ready_r, lambda: len(self.records("start")) == 2, 10)
+        self.assertNotEqual(self.records("start")[1]["pid"], old_pid)
+        self.assertIn({"event": "word", "word": "quit"}, self.records())
+
+        def gone(pid):
+            try:
+                with open("/proc/%d/stat" % pid) as f:
+                    return f.read().rsplit(")", 1)[1].split()[0] == "Z"
+            except OSError:
+                return True
+        self.assertTrue(self.wait_for(lambda: gone(orphan)))
+        # The new daemon's log has no such line: no second restart.
+        until = time.monotonic() + 2.5
+        self.heartbeats_through(ready_r, lambda: time.monotonic() >= until, 6)
+        self.assertEqual(len(self.records("start")), 2)
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("restarting it (1 of 3)", out)
+        self.assertIn("restart: 1 process(es) the daemon left stopped", out)
+        self.assertIn("restart: daemon answers", out)
 
     def test_no_page_without_companion(self):
         proc, ready_r = self.launch(mode="connected")
