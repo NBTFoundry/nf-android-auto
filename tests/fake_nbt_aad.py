@@ -97,6 +97,13 @@ def main():
             mic_open = True
         except OSError:
             pass
+    someip_open = False  # the manager's SOME/IP channel, at the daemon's own descriptor
+    if os.environ.get("NBT_SOMEIP_FD", "").isdigit():
+        try:
+            os.fstat(int(os.environ["NBT_SOMEIP_FD"]))
+            someip_open = True
+        except OSError:
+            pass
     if most_open:  # the manager's MOST socket: a datagram the test reads on its end
         with socket.socket(fileno=os.dup(most_fd)) as most:
             most.send(b"fake most")
@@ -106,7 +113,7 @@ def main():
         touch.bind(("0.0.0.0", int(os.environ["NBT_TOUCH_PORT"])))
         touch.setblocking(False)
     log(event="start", pid=os.getpid(), argv0=sys.argv[0], files=files, most_fd_open=most_open,
-        controller_fd_open=controller_open, mic_fd_open=mic_open,
+        controller_fd_open=controller_open, mic_fd_open=mic_open, someip_fd_open=someip_open,
         env={k: v for k, v in os.environ.items() if k.startswith(("NBT_", "LD_"))})
     daemon_log("[Main] fake daemon started, pid %d" % os.getpid(), fresh=True)
     state = "connected" if MODE == "connected" else "idle"

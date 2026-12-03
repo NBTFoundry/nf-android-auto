@@ -59,6 +59,7 @@ SDK_VIDEO_TEST := $(BUILD_DIR)/sdk-video-test
 CONTROLLER_FEED_TEST := $(BUILD_DIR)/controller-feed-test
 AUDIO_SEAMS_TEST := $(BUILD_DIR)/audio-seams-test
 PANEL_MANAGED_TEST := $(BUILD_DIR)/panel-managed-test
+SOMEIP_LINK_TEST := $(BUILD_DIR)/someip-link-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -121,6 +122,11 @@ $(PANEL_MANAGED_TEST): tests/panel_managed_test.cpp $(AAD_DIR)/src/panel_managed
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $< -o $@
 
+$(SOMEIP_LINK_TEST): tests/someip_link_test.cpp $(AAD_DIR)/src/cluster/someip_link.hpp $(NBT_SDK_HOST_LIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $(NBT_SDK_INC) tests/someip_link_test.cpp \
+		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
 $(SDK_VIDEO_TEST): tests/sdk_video_test.cpp $(AAD_DIR)/src/video_sdk.cpp $(AAD_DIR)/src/video_sdk.hpp \
 		$(AAD_DIR)/src/nbt_env.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
@@ -145,7 +151,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
-	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST)
+	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -155,6 +161,7 @@ test: host check-protocol
 	$(CONTROLLER_FEED_TEST)
 	$(AUDIO_SEAMS_TEST)
 	$(PANEL_MANAGED_TEST)
+	$(SOMEIP_LINK_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -222,9 +229,11 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcry
 # voice prompts through the manager's mixer (seam S9). NBT_MIC_FEED: the car's
 # microphone from the manager when granted (seam S10). NBT_MANAGED_PANEL: no
 # LayerManagerControl for its surfaces when the manager composes them (S11).
+# NBT_SOMEIP_LINK: its KOMBI connections through the manager when granted
+# (seam S12, the SDK's nbt::app::Someip).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
-	-idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_SOMEIP_LINK -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)

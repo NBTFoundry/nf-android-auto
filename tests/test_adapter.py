@@ -477,6 +477,38 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_someip_from_the_manager_reaches_the_daemon(self):
+        """Granted `someip`, the daemon gets the manager's SOME/IP channel as
+        its descriptor 4 (NBT_SOMEIP_FD=4) and opens its KOMBI connections
+        through it (seam S12). Not granted, NBT_SOMEIP_FD= instead."""
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.addCleanup(ours.close)
+        someip_fd = next(n for n in range(8, 64) if not fd_open(n))
+        os.dup2(theirs.fileno(), someip_fd)
+        theirs.close()
+        self.track(someip_fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(someip_fd,), extra_env={
+            "NBT_BRIDGE": "1.18", "NBT_BRIDGE_CAPS": "status,someip", "NBT_SOMEIP_FD": str(someip_fd)})
+        os.close(someip_fd)
+        self.fds.remove(someip_fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        self.assertEqual(start["env"]["NBT_SOMEIP_FD"], "4")
+        self.assertTrue(start["someip_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("SOME/IP: through the manager (daemon fd 4)", out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={
+            "NBT_BRIDGE": "1.18", "NBT_BRIDGE_CAPS": "status", "NBT_SOMEIP_FD": "14"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        self.assertEqual(start["env"]["NBT_SOMEIP_FD"], "")
+        self.assertFalse(start["someip_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_panel_from_the_manager_reaches_the_daemon(self):
         """Granted `hold` and `panel` with the daemon's own surfaces, the daemon
         gets NBT_PANEL and its picture's surface, and runs no
@@ -727,13 +759,16 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_117_and_its_page(self):
+    def test_package_declares_bridge_118_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.17")  # panel
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.18")  # someip
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel")
+                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip")
+        # SOME/IP: the KOMBI's route guidance and media list, never b006.0001.
+        self.assertEqual(lines[lines.index("--bridge-someip") + 1],
+                         "kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b")
         # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
         # navigation terminal, the steering wheel's device control (the
         # controller's come with `controller`); the manager's limits.

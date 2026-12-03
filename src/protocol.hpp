@@ -76,6 +76,11 @@ const int kDaemonControllerFd = 7;
 // there and reads it instead of opening the car's microphone (seam S10).
 const char kMicFdVar[] = "NBT_MIC_FD";  // upstream: milestone-7/src/audio/mic_feed.cpp
 const int kDaemonMicFd = 5;
+// NBT Manager's SOME/IP links to the instrument cluster (capability `someip`,
+// bridge 1.18), handed on to the daemon as its descriptor 4: its KOMBI
+// connections (route guidance, the media list) open through it (seam S12).
+const char kSomeipFdVar[] = "NBT_SOMEIP_FD";  // upstream: milestone-7/src/cluster/someip_link.hpp
+const int kDaemonSomeipFd = 4;
 // The panel composed by NBT Manager (capabilities `hold` and `panel`, bridge
 // 1.17): the surfaces granted, passed on when they are the daemon's own (its
 // picture, volume pill and favourites strip), with the picture's surface; it

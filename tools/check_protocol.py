@@ -13,7 +13,8 @@ the build instead of the car:
   line in src/*.cpp, then the constant) begins a string in that file;
 - every number of the package's MOST policy (release/package.base,
   --bridge-most: function blocks, functions, device-control keys) is a hex
-  constant in the daemon's sources.
+  constant in the daemon's sources;
+- every service of its SOME/IP policy (--bridge-someip) is one too.
 
     check_protocol.py --upstream third_party/nbt-aad/milestone-7
 """
@@ -166,6 +167,22 @@ def check_most_policy(upstream, errors):
     return count
 
 
+def check_someip_policy(upstream, errors):
+    with open(os.path.join(ROOT, "release/package.base")) as f:
+        lines = [line.strip() for line in f]
+    if "--bridge-someip" not in lines:
+        return 0
+    policy = lines[lines.index("--bridge-someip") + 1]
+    text = sources(upstream)
+    count = 0
+    for rule in policy.split(","):
+        service = rule.split(":")[1]
+        count += 1
+        if not has_hex(text, service):
+            errors.append("package.base someip policy %s: 0x%s is not in the daemon's sources" % (rule, service))
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--upstream", required=True, help="NBT-AAD's milestone folder")
@@ -173,12 +190,12 @@ def main():
     errors = []
     facts = check_facts(args.upstream, errors) + check_log_lines(args.upstream, errors)
     settings = check_settings(args.upstream, errors)
-    most = check_most_policy(args.upstream, errors)
+    most = check_most_policy(args.upstream, errors) + check_someip_policy(args.upstream, errors)
     if errors:
         print("The pinned NBT-AAD differs from what the adapter assumes:")
         print("\n".join("  " + e for e in errors))
         sys.exit(1)
-    print("OK: %d protocol facts, %d settings and %d MOST policy numbers match %s" % (
+    print("OK: %d protocol facts, %d settings and %d MOST and SOME/IP policy numbers match %s" % (
         facts, settings, most, args.upstream))
 
 

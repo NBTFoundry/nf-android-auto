@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.17 (NBT Manager after v0.21.3), `status` (README, "Status": the
+# Bridge 1.18 (NBT Manager after v0.22.0), `status` (README, "Status": the
 # menu label), optional `companion` (the page in the phone app,
 # src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
 # (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
@@ -31,21 +31,27 @@
 # Optional `panel` (bridge 1.17, with `hold`): the manager composes the
 # daemon's surfaces as its hold requests say (seam S11), else the daemon runs
 # LayerManagerControl itself.
+# Optional `someip` (bridge 1.18): the daemon's connections to the Supra's
+# instrument cluster open through the manager (seam S12), with this policy:
+# route guidance (b006) and the media list (b00e), the methods the daemon
+# sends; else it connects itself. tools/check_protocol.py finds the services.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.17
+1.18
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel
+status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
 tcp:5277@uap0+wfd0
 --bridge-most
 rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:15.02
+--bridge-someip
+kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b
 # What the phone app shows before an install (NBT Manager's PROTOCOL.md,
 # "Package information"); tools/package_args.py adds the NBT-AAD version.
 --property

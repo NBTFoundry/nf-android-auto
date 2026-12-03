@@ -295,6 +295,21 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (getenv(aa::kMicFdVar) && !aa::add_env(&settings, aa::kMicFdVar, "")) {
     return 1;
   }
+  /* NBT Manager's SOME/IP links to the instrument cluster (capability
+   * `someip`): the daemon's KOMBI connections open through it on its
+   * descriptor 4, under the package's policy (seam S12). Without it, the
+   * daemon connects to the KOMBI itself. */
+  int someip_fd = -1;
+  const char* someip = getenv(aa::kSomeipFdVar);
+  if (lc.has_cap("someip") && someip && nbt::app::parse_int_range(someip, 3, 1023, &someip_fd)) {
+    char fd[4];
+    snprintf(fd, sizeof(fd), "%d", aa::kDaemonSomeipFd);
+    if (!aa::add_env(&settings, aa::kSomeipFdVar, fd)) return 1;
+    daemon.pass_fd(aa::kDaemonSomeipFd, someip_fd);
+    log_info("SOME/IP: through the manager (daemon fd %d)", aa::kDaemonSomeipFd);
+  } else if (someip && !aa::add_env(&settings, aa::kSomeipFdVar, "")) {
+    return 1;
+  }
   /* NBT Manager composes the panel (capabilities `hold` and `panel`): granted
    * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
    * S11). Otherwise (an older manager, another application has them) it

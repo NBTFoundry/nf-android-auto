@@ -64,6 +64,7 @@ then start it again. NBT Manager's **Native audio** on **Media**.
 | C8 | The steering wheel's previous / next | The track changes in Android Auto |
 | C9 | Waze (or Maps) with a route; drive to a junction | Turn arrows and the junction picture on the HUD, as before |
 | C10 | Drive a little with the phone's GPS off in Android Auto | The position follows the car (the car's GPS reaches the phone) |
+| C11 | Supra only: **Turns in cluster/HUD** `on`, **Cluster** `j29`; a route in Maps, drive to a turn; then end the route | Turn arrows and distance in the instrument cluster; gone when the route ends |
 
 ## D. Stop, start again, update
 
@@ -81,7 +82,11 @@ then start it again. NBT Manager's **Native audio** on **Media**.
   manager` and the daemon's `[Knob] iDrive controller from NBT Manager` that
   the knob comes from the manager (B3-B5); `panel: composed by the manager`
   that NBT Manager places the picture (B1, B4-B9, B11: with the manager's
-  debug log on, its lines `host android-auto: panel shown (<n> ms)`).
+  debug log on, its lines `host android-auto: panel shown (<n> ms)`);
+  `SOME/IP: through the manager` and the daemon's `[SOMEIP] NBT Manager
+  opens the KOMBI's connections` that the cluster's links go through the
+  manager (C11: its debug log says `someip link <n> to kombi open`, and
+  `refused` for any request the policy does not allow).
 - If anything failed: the car's page › **iDrive log** › **Share**, or the
   phone's **Collect everything** (Install NBT Manager on a car › More tools,
   over the Wi-Fi ENET adapter).
@@ -104,6 +109,7 @@ GitHub (a test package with a lower sequence is refused).
 | B10 video decoder setting | | |
 | C1-C2 navigation prompts and volumes | | |
 | C3-C4 media buttons, voice button | | |
+| C11 Supra cluster arrows | | |
 | D1-D3 stop, reconnect, update | | |
 
 With the car's software version (Navigation → Settings → Position and

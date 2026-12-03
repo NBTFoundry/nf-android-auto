@@ -79,7 +79,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 136 lines in eleven NBT-AAD files.
+v1.9.125: 160 lines in fourteen NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -93,6 +93,7 @@ v1.9.125: 136 lines in eleven NBT-AAD files.
 | S9 | `nbtfoundry-v1.9.125`, `src/audio/speech_mix.{hpp,cpp}`; hooks in `audio/speech_out.cpp` | Built with `NBT_SPEECH_MIX`, the guidance channel (ch 8) goes to NBT Manager's mixer (`NBT_AUDIO_MIXER`, the SDK's `MixPrompts`) instead of the daemon's own A2I endpoint and nav prompt focus: the mixer plays each prompt on the navigation prompter with that focus, or in its mix, and lowers the rest meanwhile. A queue and a thread of its own, so the session thread never waits; a lost connection is made again at once, then every 5 s, and meanwhile browser mode keeps guidance in its own mix. Only where NBT-AAD speaks prompts at all (`NBT_SPEECH`); `NBT_SPEECH_MIX=0` or a mixer refusing prompts: its own path. Host-tested by `tests/audio_seams_test.cpp` |
 | S10 | `nbtfoundry-v1.9.125`, `src/audio/mic_feed.{hpp,cpp}`; hooks in `audio/mic_uplink.{hpp,cpp}` | Built with `NBT_MIC_FEED`, the standalone uplink (Bluetooth and browser audio modes) asks NBT Manager for the microphone on `NBT_MIC_FD` (capability `mic`, bridge 1.16) and passes its 16 kHz samples on as the A2I capture did, read with the SDK's `nbt::mic::Input` on a thread of its own; it opens no A2I endpoint then. A2I audio mode keeps its own capture. Host-tested by `tests/audio_seams_test.cpp` |
 | S11 | `nbtfoundry-v1.9.125`, `src/panel_managed.hpp`; hooks in `video_manager.cpp`, `volume_osd.cpp` | Built with `NBT_MANAGED_PANEL` and given `NBT_PANEL=1282,1281,1283` (capability `panel`, bridge 1.17), the daemon runs no LayerManagerControl for its picture, its volume pill or surface 256: it sets only its Screen windows' own properties, and NBT Manager composes layer 0x80000000 as its hold requests say. The favourites strip keeps its own visibility and capture. Host-tested by `tests/panel_managed_test.cpp` |
+| S12 | `nbtfoundry-v1.9.125`, `src/cluster/someip_link.hpp`; hooks in `cluster/j29_client.cpp`, `cluster/ric_list_client.cpp`, `cluster/ric_media.cpp` | Built with `NBT_SOMEIP_LINK` and given `NBT_SOMEIP_FD` (capability `someip`, bridge 1.18), the daemon's TCP connections to the KOMBI (160.48.199.96:30502: J29 route guidance, the RIC media list) are links NBT Manager opens with the SDK's `nbt::app::Someip`, under the package's policy; the J29 emergency cancel goes as last words the manager delivers after the daemon ended. The media list's `/dev/bpf` sniff stays the daemon's. Host-tested by `tests/someip_link_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -106,7 +107,7 @@ steering wheel (keys, favourites touch, the thumb wheel), speed, gear,
 driving condition and parking brake, the car's
 GNSS position and heading, the volume, and the HUD/cluster navigation
 terminal (82/00), the only function block it sends to. The KOMBI's TCP
-services (track lists, J29 graphics) are not MOST and stay the daemon's.
+services (track lists, J29 graphics) are not MOST: see "SOME/IP".
 
 ## Controller: through the manager
 
@@ -158,6 +159,19 @@ iDrive's surface 256 hidden, `peek` the strip over both with 256 behind it,
 daemon's own: the strip's visibility and its capture of 256
 (`LayerManagerControl dump`), the CarPlay check (`get surface 1280`), the
 panel size (`get screen 0`) and the opt-in `NBT_DIAG` dump.
+
+## SOME/IP: through the manager
+
+The package declares `someip` optional (bridge 1.18) with the KOMBI's
+route guidance (`b006`: methods 0002-0004, 0009-000c, 000e, 0010) and lists
+(`b00e`: 0001-0005, 0007-000b) as its policy (`release/package.base`, the
+services checked against the pin by `make check-protocol`). Granted, the
+adapter hands the manager's channel to the daemon as its descriptor 4
+(`NBT_SOMEIP_FD=4`): each KOMBI connection is a link the manager opens and
+whose requests it checks (seam S12). Not granted, `NBT_SOMEIP_FD=`, and the
+daemon connects to the KOMBI itself. Still the daemon's own: the media
+list's `/dev/bpf` sniff (opt-in `NBT_KOMBI_TRACKS`) and the iDrive-route
+check that reads `sloginfo`.
 
 ## Bridge 1.6: what the plugin did
 
