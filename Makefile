@@ -61,6 +61,7 @@ AUDIO_SEAMS_TEST := $(BUILD_DIR)/audio-seams-test
 PANEL_MANAGED_TEST := $(BUILD_DIR)/panel-managed-test
 SOMEIP_LINK_TEST := $(BUILD_DIR)/someip-link-test
 CLUSTER_AUTO_TEST := $(BUILD_DIR)/cluster-auto-test
+TLS_SEAM_TEST := $(BUILD_DIR)/tls-seam-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -128,6 +129,15 @@ $(SOMEIP_LINK_TEST): tests/someip_link_test.cpp $(AAD_DIR)/src/cluster/someip_li
 	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $(NBT_SDK_INC) tests/someip_link_test.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
+# S14: NBT-AAD's AACryptor on the SDK's TLS client, against an mbedTLS server
+# (the SDK's copy and configuration, its test certificate for the phone).
+$(TLS_SEAM_TEST): tests/tls_seam_test.cpp $(AAD_DIR)/src/aa_cryptor.cpp $(AAD_DIR)/src/aa_cryptor_sdk.cpp \
+		$(NBT_SDK_TLS_HOST_LIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SDK_TLS -I$(AAD_DIR)/src -I$(NBT_SDK_ROOT)/include \
+		-I$(NBT_SDK_ROOT)/third_party/mbedtls/include -I$(NBT_SDK_ROOT)/src/tls \
+		-DMBEDTLS_CONFIG_FILE='"nbt_mbedtls_config.h"' $^ -o $@
+
 $(CLUSTER_AUTO_TEST): tests/cluster_auto_test.cpp $(AAD_DIR)/src/cluster/cluster_auto.cpp $(AAD_DIR)/src/most/client.cpp \
 		$(AAD_DIR)/src/most/bridge.cpp $(AAD_DIR)/src/dsi_client.cpp $(NBT_SDK_ROOT)/src/readers/most_wire.cpp
 	@mkdir -p $(dir $@)
@@ -158,7 +168,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
-	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST)
+	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -170,6 +180,7 @@ test: host check-protocol
 	$(PANEL_MANAGED_TEST)
 	$(SOMEIP_LINK_TEST)
 	$(CLUSTER_AUTO_TEST)
+	NBT_TLS_TEST_DATA=$(NBT_SDK_ROOT)/tests/data/tls $(TLS_SEAM_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -222,12 +233,12 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 # Plus our fork's own files, which NBT-AAD's Makefile does not list (seams
 # kept in new files: docs/upstream-interface.md).
 AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp src/video_sdk.cpp src/car/controller_feed.cpp \
-	src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp
+	src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp src/aa_cryptor_sdk.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
 AAD_INC := -I$(AAD_DIR)/include -I$(AAD_DIR)/src -Isrc/compat
-AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcrypto -lscreen -lusbdi -lm
+AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lscreen -lusbdi -lm
 # NBT_MOST_BRIDGE: its MOST client over the manager's socket when granted
 # (seam S6), with the SDK's copy of the record codec (nbt/most_wire.h, linked
 # from the SDK's library). NBT_SDK_VIDEO: its video through the SDK's decoder
@@ -239,10 +250,11 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcry
 # LayerManagerControl for its surfaces when the manager composes them (S11).
 # NBT_SOMEIP_LINK: its KOMBI connections through the manager when granted
 # (seam S12, the SDK's nbt::app::Someip). NBT_CLUSTER_AUTO: NBT_CLUSTER=auto
-# picks the cluster driver from the MOST registry (seam S13).
+# picks the cluster driver from the MOST registry (seam S13). NBT_SDK_TLS: its
+# TLS on the SDK's client (libnbt-tls) instead of the car's OpenSSL (S14).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
-	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)
@@ -254,7 +266,7 @@ $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.c $(call stamp,qnx-aad)
 	$(AAD_C_COMPILE) -MMD -MP -c $< -o $@
 
 $(QNX_DAEMON)-unstripped: $(AAD_OBJS) $(NBT_SDK_QNX_LIBS)
-	$(call nbt_qnx_link,$@,$(AAD_OBJS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-qnx.a,$(AAD_LDLIBS))
+	$(call nbt_qnx_link,$@,$(AAD_OBJS) $(NBT_SDK_TLS_QNX_LIBS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-qnx.a,$(AAD_LDLIBS))
 
 $(QNX_DAEMON): $(QNX_DAEMON)-unstripped
 	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<
