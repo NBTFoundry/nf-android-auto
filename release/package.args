@@ -45,7 +45,7 @@ carplay|CarPlay compatibility|off|off,on
 --setting
 video|Video decoder|sdk|sdk,nbt-aad
 --setting
-cluster_nav|Turns in cluster/HUD|off|off,on
+cluster_nav|Turns in cluster/HUD|on|off,on
 --setting
 turn_timing|Show turns|any|any,time,distance
 --setting

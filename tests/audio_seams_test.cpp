@@ -19,10 +19,19 @@
 #include <vector>
 
 #include "a2i_client.h"
+#include "audio/focus_volume_quiet.hpp"
 #include "audio/mic_feed.hpp"
 #include "audio/mic_uplink.hpp"
 #include "audio/speech_mix.hpp"
 #include "nbt/mic_wire.h"
+
+// The daemon's instance lives in audio/speech_out.cpp, not linked here.
+namespace nbt {
+FocusVolumeQuiet& focusVolumeQuiet() {
+  static FocusVolumeQuiet quiet;
+  return quiet;
+}
+}  // namespace nbt
 
 namespace {
 
@@ -106,6 +115,7 @@ struct FakeMixer {
   std::vector<Record> records;
   bool hangup;  // close the connection at the next record
   int connections;
+  bool focus;   // reports the navigation focus ('F'), as mixers since SDK 0.8 do
 };
 FakeMixer g_mixer;
 
@@ -147,6 +157,17 @@ void* serve(void*) {
       if (!hangup) g_mixer.records.push_back(r);
       pthread_mutex_unlock(&g_mixer.lock);
       if (hangup) break;
+      pthread_mutex_lock(&g_mixer.lock);
+      const bool focus = g_mixer.focus;
+      pthread_mutex_unlock(&g_mixer.lock);
+      if (r.type == 'B' && focus) {  // asked, held
+        const uint8_t asked[10] = {'F', 0, 1, 0, 1, 'F', 0, 1, 0, 2};
+        (void)send(fd, asked, sizeof(asked), MSG_NOSIGNAL);
+      }
+      if (r.type == 'E' && focus) {  // being given back, none
+        const uint8_t back[10] = {'F', 0, 1, 0, 3, 'F', 0, 1, 0, 0};
+        (void)send(fd, back, sizeof(back), MSG_NOSIGNAL);
+      }
       if (r.type == 'E') {  // played on the navigation prompter
         const uint8_t done[5] = {'D', 0, 1, 0, 1};
         (void)send(fd, done, sizeof(done), MSG_NOSIGNAL);
@@ -209,6 +230,11 @@ void test_prompts_through_the_mixer() {
   CHECK(wait_for([] { return nbt::SpeechMix::counts().prompter == 1; }, 3000));
   CHECK(nbt::SpeechMix::counts().prompts == 1 && nbt::SpeechMix::counts().dropped == 0);
 
+  // A mixer that reports no focus: the volume pill is quiet from the prompt's start until 1.5 s
+  // after it is over, and never says "Navigation".
+  CHECK(wait_for([] { return !nbt::focusVolumeQuiet().quiet(now_ms()); }, 3000));
+  CHECK(!nbt::focusVolumeQuiet().routed());
+
   // No declared format: 16000 Hz mono; a frame of 6 KiB goes in two records.
   std::vector<uint8_t> big(6144, 0x11);
   nbt::SpeechMix::state(true, 0, 0);
@@ -267,6 +293,26 @@ void test_prompts_through_the_mixer() {
   pthread_mutex_lock(&g_mixer.lock);
   CHECK(g_mixer.records.size() == 3 && g_mixer.records[2].type == 'E');
   pthread_mutex_unlock(&g_mixer.lock);
+
+  // A mixer that reports the focus: quiet while it is asked for, "Navigation" while it is held
+  // (the driver's steps shown), quiet again while it is given back and 1.5 s after.
+  CHECK(wait_for([] { return !nbt::focusVolumeQuiet().quiet(now_ms()); }, 3000));
+  pthread_mutex_lock(&g_mixer.lock);
+  g_mixer.focus = true;
+  g_mixer.records.clear();
+  pthread_mutex_unlock(&g_mixer.lock);
+  nbt::SpeechMix::state(true, 16000, 1);
+  CHECK(nbt::focusVolumeQuiet().quiet(now_ms()));  // at once, before the mixer answers
+  nbt::SpeechMix::frame(&pcm[0], 200);
+  CHECK(wait_for([] { return nbt::focusVolumeQuiet().routed(); }, 2000));
+  CHECK(wait_for([] { return !nbt::focusVolumeQuiet().quiet(now_ms()); }, 3000));  // held
+  CHECK(nbt::focusVolumeQuiet().routed());
+  const uint64_t ending = now_ms();
+  nbt::SpeechMix::state(false, 0, 0);
+  CHECK(wait_for([] { return !nbt::focusVolumeQuiet().routed(); }, 2000));
+  CHECK(nbt::focusVolumeQuiet().quiet(now_ms()));  // the window after the focus went back
+  CHECK(wait_for([] { return !nbt::focusVolumeQuiet().quiet(now_ms()); }, 3000));
+  CHECK(now_ms() - ending >= 1400);
 
   nbt::SpeechMix::stop();
   CHECK(!nbt::SpeechMix::takesPrompt());
