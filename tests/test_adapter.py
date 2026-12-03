@@ -509,6 +509,39 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_usb_from_the_manager_reaches_the_daemon(self):
+        """Granted `accessory`, the daemon gets the manager's USB channel as
+        its descriptor 8 (NBT_ACCESSORY_FD=8): phones on USB go through it
+        (seam S16). Not granted, NBT_ACCESSORY_FD= instead."""
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(ours.close)
+        accessory_fd = next(n for n in range(9, 64) if not fd_open(n))
+        os.dup2(theirs.fileno(), accessory_fd)
+        theirs.close()
+        self.track(accessory_fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(accessory_fd,), extra_env={
+            "NBT_BRIDGE": "1.19", "NBT_BRIDGE_CAPS": "status,accessory",
+            "NBT_ACCESSORY_FD": str(accessory_fd)})
+        os.close(accessory_fd)
+        self.fds.remove(accessory_fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        self.assertEqual(start["env"]["NBT_ACCESSORY_FD"], "8")
+        self.assertTrue(start["accessory_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("USB: through the manager (daemon fd 8)", out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={
+            "NBT_BRIDGE": "1.19", "NBT_BRIDGE_CAPS": "status", "NBT_ACCESSORY_FD": "15"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        self.assertEqual(start["env"]["NBT_ACCESSORY_FD"], "")
+        self.assertFalse(start["accessory_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_panel_from_the_manager_reaches_the_daemon(self):
         """Granted `hold` and `panel` with the daemon's own surfaces, the daemon
         gets NBT_PANEL and its picture's surface, and runs no
@@ -765,7 +798,7 @@ class AdapterTest(unittest.TestCase):
             lines = f.read().split("\n")
         self.assertEqual(lines[lines.index("--bridge") + 1], "1.19")  # dsi
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi")
+                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory")
         # DSI: Bluetooth GAP and the hands-free audio service only.
         self.assertEqual([r.split(":")[0] for r in lines[lines.index("--bridge-dsi") + 1].split(",")],
                          ["BSS_GAP.SGBluetoothGap", "Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio"])

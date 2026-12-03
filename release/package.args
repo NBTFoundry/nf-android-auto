@@ -12,7 +12,7 @@ nbt_6.5_armv7
 1.19
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi
+status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net

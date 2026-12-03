@@ -67,7 +67,7 @@ const char kBrowserEntVar[] = "NBT_BROWSER_ENT";    // upstream: milestone-7/src
 const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/bridge.cpp
 // NBT Manager's controller states while iDrive is held for Android Auto
 // (capabilities `controller` and `hold`, bridge 1.15), handed on to the daemon
-// as its descriptor 7 (the SDK's spawn maps 0..7): read on its MOST thread
+// as its descriptor 7: read on its MOST thread
 // instead of the controller's MOST messages (seam S8).
 const char kControllerFdVar[] = "NBT_CONTROLLER_FD";  // upstream: milestone-7/src/car/controller_feed.cpp
 const int kDaemonControllerFd = 7;
@@ -86,6 +86,11 @@ const int kDaemonSomeipFd = 4;
 // the speech scenario) are held by the manager (seam S15).
 const char kDsiFdVar[] = "NBT_DSI_FD";  // upstream: milestone-7/src/dsi_bridge.cpp
 const int kDaemonDsiFd = 3;
+// NBT Manager's phones on USB (capability `accessory`, bridge 1.19), handed on
+// to the daemon as its descriptor 8: the manager switches the phone and
+// carries its accessory's bulk pair (seam S16).
+const char kAccessoryFdVar[] = "NBT_ACCESSORY_FD";  // upstream: milestone-7/src/usb_managed.cpp
+const int kDaemonAccessoryFd = 8;
 // The cluster driver, always worked out by the daemon from the car's MOST
 // registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
 // (seam S13).

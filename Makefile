@@ -63,6 +63,7 @@ SOMEIP_LINK_TEST := $(BUILD_DIR)/someip-link-test
 CLUSTER_AUTO_TEST := $(BUILD_DIR)/cluster-auto-test
 TLS_SEAM_TEST := $(BUILD_DIR)/tls-seam-test
 DSI_BRIDGE_TEST := $(BUILD_DIR)/dsi-bridge-test
+USB_MANAGED_TEST := $(BUILD_DIR)/usb-managed-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -148,6 +149,15 @@ $(DSI_BRIDGE_TEST): tests/dsi_bridge_test.cpp $(AAD_DIR)/src/dsi_client.cpp $(AA
 		tests/dsi_bridge_test.cpp $(AAD_DIR)/src/dsi_client.cpp $(AAD_DIR)/src/dsi_bridge.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -ldl -o $@
 
+# S16: NBT-AAD's UsbDirect over a fake manager's `accessory` channel (the SDK's
+# nbt::app::Accessory), and without NBT_ACCESSORY_FD.
+$(USB_MANAGED_TEST): tests/usb_managed_test.cpp $(AAD_DIR)/src/usb_direct.cpp $(AAD_DIR)/src/usb_managed.cpp \
+		$(AAD_DIR)/src/usb_managed.hpp $(NBT_SDK_HOST_LIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_USB_MANAGED -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) \
+		tests/usb_managed_test.cpp $(AAD_DIR)/src/usb_direct.cpp $(AAD_DIR)/src/usb_managed.cpp \
+		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
 $(CLUSTER_AUTO_TEST): tests/cluster_auto_test.cpp $(AAD_DIR)/src/cluster/cluster_auto.cpp $(AAD_DIR)/src/most/client.cpp \
 		$(AAD_DIR)/src/most/bridge.cpp $(AAD_DIR)/src/dsi_client.cpp $(NBT_SDK_ROOT)/src/readers/most_wire.cpp
 	@mkdir -p $(dir $@)
@@ -179,7 +189,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
-	$(DSI_BRIDGE_TEST)
+	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -193,6 +203,7 @@ test: host check-protocol
 	$(CLUSTER_AUTO_TEST)
 	NBT_TLS_TEST_DATA=$(NBT_SDK_ROOT)/tests/data/tls $(TLS_SEAM_TEST)
 	$(DSI_BRIDGE_TEST)
+	$(USB_MANAGED_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -246,7 +257,7 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 # kept in new files: docs/upstream-interface.md).
 AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp src/video_sdk.cpp src/car/controller_feed.cpp \
 	src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp src/aa_cryptor_sdk.cpp \
-	src/dsi_bridge.cpp
+	src/dsi_bridge.cpp src/usb_managed.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -266,10 +277,13 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lscreen -l
 # picks the cluster driver from the MOST registry (seam S13). NBT_SDK_TLS: its
 # TLS on the SDK's client (libnbt-tls) instead of the car's OpenSSL (S14).
 # NBT_DSI_BRIDGE: its DSI clients (Bluetooth, the speech scenario) held by the
-# manager when granted (seam S15, the SDK's nbt::app::Dsi).
+# manager when granted (seam S15, the SDK's nbt::app::Dsi). NBT_USB_MANAGED:
+# phones on USB through the manager when granted (seam S16, the SDK's
+# nbt::app::Accessory).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
-	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED \
+	-idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)

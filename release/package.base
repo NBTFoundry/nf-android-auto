@@ -40,6 +40,9 @@
 # service lists, the SPP record Android Auto's wireless start needs, the
 # phone's link requests) and the speech scenario (add, remove); else it opens
 # them itself. tools/check_protocol.py finds the names and ids.
+# Optional `accessory` (bridge 1.19): phones on USB through the manager (seam
+# S16): it switches them to accessory mode and carries their transfers; else
+# the daemon uses io-usb itself.
 --app
 android-auto
 --compat
@@ -48,7 +51,7 @@ nbt_6.5_armv7
 1.19
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi
+status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
