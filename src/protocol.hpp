@@ -81,6 +81,11 @@ const int kDaemonMicFd = 5;
 // connections (route guidance, the media list) open through it (seam S12).
 const char kSomeipFdVar[] = "NBT_SOMEIP_FD";  // upstream: milestone-7/src/cluster/someip_link.hpp
 const int kDaemonSomeipFd = 4;
+// The cluster driver, always worked out by the daemon from the car's MOST
+// registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
+// (seam S13).
+const char kClusterVar[] = "NBT_CLUSTER";      // upstream: milestone-7/src/nbt_env.hpp
+const char kClusterAuto[] = "auto";            // upstream: milestone-7/src/cluster/cluster_auto.cpp
 // The panel composed by NBT Manager (capabilities `hold` and `panel`, bridge
 // 1.17): the surfaces granted, passed on when they are the daemon's own (its
 // picture, volume pill and favourites strip), with the picture's surface; it

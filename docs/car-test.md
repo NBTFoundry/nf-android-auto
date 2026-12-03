@@ -64,7 +64,7 @@ then start it again. NBT Manager's **Native audio** on **Media**.
 | C8 | The steering wheel's previous / next | The track changes in Android Auto |
 | C9 | Waze (or Maps) with a route; drive to a junction | Turn arrows and the junction picture on the HUD, as before |
 | C10 | Drive a little with the phone's GPS off in Android Auto | The position follows the car (the car's GPS reaches the phone) |
-| C11 | Supra only: **Turns in cluster/HUD** `on`, **Cluster** `j29`; a route in Maps, drive to a turn; then end the route | Turn arrows and distance in the instrument cluster; gone when the route ends |
+| C11 | **Turns in cluster/HUD** `on`; a route in Maps, drive to a turn; then end the route | Turn arrows and distance in the instrument cluster; gone when the route ends |
 
 ## D. Stop, start again, update
 
@@ -109,7 +109,7 @@ GitHub (a test package with a lower sequence is refused).
 | B10 video decoder setting | | |
 | C1-C2 navigation prompts and volumes | | |
 | C3-C4 media buttons, voice button | | |
-| C11 Supra cluster arrows | | |
+| C11 cluster/HUD arrows | | |
 | D1-D3 stop, reconnect, update | | |
 
 With the car's software version (Navigation → Settings → Position and

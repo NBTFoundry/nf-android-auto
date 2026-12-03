@@ -239,6 +239,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   /* Nothing written into the car's own firewall rules: the manager opens the
    * port for the run, else the daemon switches the filter off for it. */
   if (!aa::add_env(&settings, aa::kPfAutoVar, "0")) return 1;
+  /* The cluster's protocol from the car itself (seam S13), never a setting. */
+  if (!aa::add_env(&settings, aa::kClusterVar, aa::kClusterAuto)) return 1;
   /* Native audio plays through the SDK's nbt-asound.so, as every
    * application's sound: NBT Manager's mixer, which builds the audio
    * connection the manager's Native audio setting names and keeps iDrive

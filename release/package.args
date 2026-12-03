@@ -49,8 +49,6 @@ cluster_nav|Turns in cluster/HUD|off|off,on
 --setting
 turn_timing|Show turns|any|any,time,distance
 --setting
-cluster|Cluster|j29|j29,6wa
---setting
 vehicle|Car make|auto|auto,bmw,toyota,mini,rollsroyce
 --setting
 drive_mode|Show drive mode changes|off|off,on

@@ -33,7 +33,9 @@ AA_SETTING(video, "Video decoder", "sdk", "sdk,nbt-aad", AA_ENV, "NBT_VIDEO_DECO
 AA_SETTING(cluster_nav, "Turns in cluster/HUD", "off", "off,on", AA_ENV, "NBT_KOMBI_NAV", "0,1")
 AA_SETTING(turn_timing, "Show turns", "any", "any,time,distance", AA_ENV, "NBT_KOMBI_NAV_APPROACH",
            "off,time,distance")
-AA_SETTING(cluster, "Cluster", "j29", "j29,6wa", AA_ENV, "NBT_CLUSTER", "j29,6wa")
+// The cluster's protocol is no setting: the daemon picks it from the car's
+// MOST registry (NBT_CLUSTER=auto, src/main.cpp; seam S13). Up to 0.5: a
+// "Cluster" setting (j29, 6wa), where a wrong choice left the HUD blank.
 AA_SETTING(vehicle, "Car make", "auto", "auto,bmw,toyota,mini,rollsroyce", AA_ENV, "NBT_VEHICLE",
            "-,bmw,toyota,mini,rollsroyce")
 AA_SETTING(drive_mode, "Show drive mode changes", "off", "off,on", AA_FLAG, "show-drivemode", "0,1")
