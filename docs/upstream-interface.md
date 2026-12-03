@@ -78,7 +78,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 68 lines in eight NBT-AAD files.
+v1.9.125: 102 lines in ten NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -89,6 +89,8 @@ v1.9.125: 68 lines in eight NBT-AAD files.
 | S6 | `nbtfoundry-v1.9.125`, `src/most/bridge.{hpp,cpp}`; hooks in `most/client.{hpp,cpp}` | Built with `NBT_MOST_BRIDGE`, the daemon's MOST client runs over NBT Manager's `most` socket (`NBT_MOST_FD`) instead of its own DSI client: the manager registers it and its device controls, joins segments and checks its sends against the package's policy; without the socket, DSI as before. Host-tested by `tests/most_bridge_test.cpp` |
 | S7 | `nbtfoundry-v1.9.125`, `src/video_sdk.{hpp,cpp}`; hooks in `video_manager.{hpp,cpp}` | Built with `NBT_SDK_VIDEO`, the daemon's H.264 goes to the SDK's `VideoDecoder` (`docs/video.md` in the SDK) instead of its own mm-renderer context on CarPlay's shared `mdev`: an input of its own, so CarPlay's context is never detached or rebuilt. The video manager keeps its window, group, volume pill and visibility; the decoder joins that group (`VideoPlacement::group`) and scales the canvas as NBT-AAD does (`kVideoCover`: the margins cut). A lost frame drops pictures up to the next keyframe, which the main loop asks the phone for (`keyframe_ask.hpp`); a pipeline that went away opens again from the main loop. The **Video decoder** setting (`NBT_VIDEO_DECODER=aad`) brings back NBT-AAD's own. Host-tested by `tests/sdk_video_test.cpp` |
 | S8 | `nbtfoundry-v1.9.125`, `src/car/controller_feed.{hpp,cpp}`; hooks in `car/ccs_input.cpp`, `car/input_activity.cpp`, a second descriptor in S6's `most/bridge.{hpp,cpp}` | Built with `NBT_CONTROLLER_FEED`, the knob input (CcsInput) and the driver-input check (InputActivity) take NBT Manager's decoded controller (`NBT_CONTROLLER_FD`, bridge 1.15) instead of the controller's MOST messages: read on S6's thread, so the events reach the daemon where they did, as CcsDecoder's (the same keycodes, `NBT_KEY_<SLOT>`, `NBT_KNOB_INVERT`, one tilt at a time, made-up releases with `cancel`). No E5 route or device control then; the steering wheel stays on MOST. Host-tested by `tests/controller_feed_test.cpp` |
+| S9 | `nbtfoundry-v1.9.125`, `src/audio/speech_mix.{hpp,cpp}`; hooks in `audio/speech_out.cpp` | Built with `NBT_SPEECH_MIX`, the guidance channel (ch 8) goes to NBT Manager's mixer (`NBT_AUDIO_MIXER`, the SDK's `MixPrompts`) instead of the daemon's own A2I endpoint and nav prompt focus: the mixer plays each prompt on the navigation prompter with that focus, or in its mix, and lowers the rest meanwhile. A queue and a thread of its own, so the session thread never waits; a lost connection is made again at once, then every 5 s, and meanwhile browser mode keeps guidance in its own mix. Only where NBT-AAD speaks prompts at all (`NBT_SPEECH`); `NBT_SPEECH_MIX=0` or a mixer refusing prompts: its own path. Host-tested by `tests/audio_seams_test.cpp` |
+| S10 | `nbtfoundry-v1.9.125`, `src/audio/mic_feed.{hpp,cpp}`; hooks in `audio/mic_uplink.{hpp,cpp}` | Built with `NBT_MIC_FEED`, the standalone uplink (Bluetooth and browser audio modes) asks NBT Manager for the microphone on `NBT_MIC_FD` (capability `mic`, bridge 1.16) and passes its 16 kHz samples on as the A2I capture did, read with the SDK's `nbt::mic::Input` on a thread of its own; it opens no A2I endpoint then. A2I audio mode keeps its own capture. Host-tested by `tests/audio_seams_test.cpp` |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -127,6 +129,18 @@ forwarder binds instead of the car's (`NBT_TOUCH_PORT`, with
 `NBT_TOUCH_CONNECT=0` so it takes them from the loopback). The daemon's
 scaling, gestures and favourites taps are unchanged, and no NBT-AAD file is.
 Not granted, the daemon takes the car's port itself, as before.
+
+## Voice prompts and microphone: through the manager
+
+The package declares `mic` optional (bridge 1.16). Granted, the adapter
+hands the manager's descriptor to the daemon as its descriptor 5
+(`NBT_MIC_FD=5`): when the phone opens the microphone, the daemon asks for it
+there and the manager records the car's microphone only while Android Auto
+is on screen (iDrive held for it); seam S10. Not granted, `NBT_MIC_FD=`, and
+the daemon opens the car's microphone itself. Voice prompts need no
+capability: the daemon finds the mixer in `NBT_AUDIO_MIXER` (seam S9). With
+both, the daemon no longer uses the car's A2I library in Bluetooth and browser
+audio modes; it still links it for A2I audio mode.
 
 ## Bridge 1.6: what the plugin did
 

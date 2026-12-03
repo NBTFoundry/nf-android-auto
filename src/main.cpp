@@ -250,6 +250,20 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (getenv(aa::kControllerFdVar) && !aa::add_env(&settings, aa::kControllerFdVar, "")) {
     return 1;
   }
+  /* NBT Manager's microphone while Android Auto is on screen (capability
+   * `mic`): the daemon asks for it on its descriptor 5 (seam S10). Without
+   * it, the car's microphone directly. Its voice prompts reach the manager's
+   * mixer through NBT_AUDIO_MIXER (seam S9). */
+  const int mic_fd = most_fd != aa::kDaemonMicFd ? lc.mic_fd() : -1;
+  if (mic_fd >= 0) {
+    char fd[4];
+    snprintf(fd, sizeof(fd), "%d", aa::kDaemonMicFd);
+    if (!aa::add_env(&settings, aa::kMicFdVar, fd)) return 1;
+    daemon.pass_fd(aa::kDaemonMicFd, mic_fd);
+    log_info("microphone: through the manager (daemon fd %d)", aa::kDaemonMicFd);
+  } else if (getenv(aa::kMicFdVar) && !aa::add_env(&settings, aa::kMicFdVar, "")) {
+    return 1;
+  }
   /* NBT Manager's touch frames while iDrive is held for Android Auto
    * (capabilities `hold` and `touch`): relayed to the daemon's own touch
    * forwarder on a loopback port it binds instead of the car's. Without them

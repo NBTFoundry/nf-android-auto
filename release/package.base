@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.15 (NBT Manager after v0.21.1), `status` (README, "Status": the
+# Bridge 1.16 (NBT Manager after v0.21.1), `status` (README, "Status": the
 # menu label), optional `companion` (the page in the phone app,
 # src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
 # (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
@@ -25,15 +25,18 @@
 # decoded iDrive controller while iDrive is held for Android Auto, read by the
 # daemon instead of the controller's MOST messages (seam S8), so the policy
 # has no E5 rule and the manager registers the controller's instances.
+# Optional `mic` (bridge 1.16, with `hold`): the car's microphone through the
+# manager while Android Auto is on screen (seam S10), else the daemon opens it
+# itself.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.15
+1.16
 --bridge-uses=
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller
+status,hold,car-data,net,companion,most,touch,controller,mic
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net

@@ -56,6 +56,7 @@ MANAGED_PATHS_TEST := $(BUILD_DIR)/managed-paths-test
 MOST_BRIDGE_TEST := $(BUILD_DIR)/most-bridge-test
 SDK_VIDEO_TEST := $(BUILD_DIR)/sdk-video-test
 CONTROLLER_FEED_TEST := $(BUILD_DIR)/controller-feed-test
+AUDIO_SEAMS_TEST := $(BUILD_DIR)/audio-seams-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -129,7 +130,16 @@ $(CONTROLLER_FEED_TEST): tests/controller_feed_test.cpp $(FEED_SRCS) $(AAD_DIR)/
 	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CONTROLLER_FEED -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		-I$(NBT_SDK_ROOT)/include tests/controller_feed_test.cpp $(FEED_SRCS) -ldl -lpthread -o $@
 
-host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST)
+AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
+	pcm_ring.cpp)
+$(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
+		$(AAD_DIR)/src/audio/mic_feed.hpp $(AAD_DIR)/src/audio/mic_uplink.hpp $(NBT_SDK_HOST_LIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SPEECH_MIX -DNBT_MIC_FEED -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
+host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
+	$(AUDIO_SEAMS_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -137,6 +147,7 @@ test: host check-protocol
 	$(MOST_BRIDGE_TEST)
 	$(SDK_VIDEO_TEST)
 	$(CONTROLLER_FEED_TEST)
+	$(AUDIO_SEAMS_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -188,7 +199,8 @@ $(QNX_ADAPTER): $(QNX_ADAPTER)-unstripped
 aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $(abspath tools/print_var.mk) print-$(1))
 # Plus our fork's own files, which NBT-AAD's Makefile does not list (seams
 # kept in new files: docs/upstream-interface.md).
-AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp src/video_sdk.cpp src/car/controller_feed.cpp
+AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp src/video_sdk.cpp src/car/controller_feed.cpp \
+	src/audio/speech_mix.cpp src/audio/mic_feed.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -199,9 +211,11 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lssl -lcry
 # from the SDK's library). NBT_SDK_VIDEO: its video through the SDK's decoder
 # (seam S7; NBT_VIDEO_DECODER=aad, the "Video decoder" setting, its own).
 # NBT_CONTROLLER_FEED: its knob input from the manager's controller states
-# when granted (seam S8), read on the S6 client's thread.
+# when granted (seam S8), read on the S6 client's thread. NBT_SPEECH_MIX: its
+# voice prompts through the manager's mixer (seam S9). NBT_MIC_FEED: the car's
+# microphone from the manager when granted (seam S10).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
-	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)

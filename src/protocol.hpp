@@ -71,6 +71,11 @@ const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/brid
 // instead of the controller's MOST messages (seam S8).
 const char kControllerFdVar[] = "NBT_CONTROLLER_FD";  // upstream: milestone-7/src/car/controller_feed.cpp
 const int kDaemonControllerFd = 7;
+// NBT Manager's microphone while Android Auto is on screen (capability `mic`,
+// bridge 1.16), handed on to the daemon as its descriptor 5: it asks for it
+// there and reads it instead of opening the car's microphone (seam S10).
+const char kMicFdVar[] = "NBT_MIC_FD";  // upstream: milestone-7/src/audio/mic_feed.cpp
+const int kDaemonMicFd = 5;
 // The touch screen through NBT Manager (capabilities `hold` and `touch`): the
 // port the daemon's touch forwarder binds, here a loopback one the adapter
 // relays the manager's frames to (src/touch_relay.cpp), and "0" so that it

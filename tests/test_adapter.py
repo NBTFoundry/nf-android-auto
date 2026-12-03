@@ -423,6 +423,38 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_microphone_from_the_manager_reaches_the_daemon(self):
+        """Granted `mic`, the daemon gets the manager's microphone as its
+        descriptor 5 (NBT_MIC_FD=5) and asks for it there instead of opening
+        the car's (seam S10). Not granted, NBT_MIC_FD= instead."""
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.addCleanup(ours.close)
+        mic_fd = next(n for n in range(8, 64) if not fd_open(n))
+        os.dup2(theirs.fileno(), mic_fd)
+        theirs.close()
+        self.track(mic_fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=(mic_fd,), extra_env={
+            "NBT_BRIDGE": "1.16", "NBT_BRIDGE_CAPS": "status,hold,mic", "NBT_MIC_FD": str(mic_fd)})
+        os.close(mic_fd)
+        self.fds.remove(mic_fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        self.assertEqual(start["env"]["NBT_MIC_FD"], "5")
+        self.assertTrue(start["mic_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("microphone: through the manager (daemon fd 5)", out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={
+            "NBT_BRIDGE": "1.16", "NBT_BRIDGE_CAPS": "status,hold", "NBT_MIC_FD": "13"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        self.assertEqual(start["env"]["NBT_MIC_FD"], "")
+        self.assertFalse(start["mic_fd_open"])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_controller_from_the_manager_reaches_the_daemon_with_its_most_socket(self):
         """Granted `controller` with `hold` and `most`, the daemon gets the
         manager's controller states as its descriptor 7 (NBT_CONTROLLER_FD=7)
@@ -618,13 +650,13 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_115_and_its_page(self):
+    def test_package_declares_bridge_116_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.15")  # controller with hold
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.16")  # mic
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller")
+                         "status,hold,car-data,net,companion,most,touch,controller,mic")
         # The MOST policy: NBT-AAD's functions, sends only to the HUD/cluster
         # navigation terminal, the steering wheel's device control (the
         # controller's come with `controller`); the manager's limits.
