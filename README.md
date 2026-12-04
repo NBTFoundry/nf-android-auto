@@ -17,13 +17,16 @@ and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
-submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with six changes kept on
+submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with twelve changes kept on
 our fork ([seams S1, S6 to
-S10](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
+S16](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
 its files under `NBT_DATA_DIR`, its MOST client over NBT Manager's
 `most` socket, its picture through the SDK's video decoder, the iDrive
 controller as the manager decodes it, its voice prompts through the
-manager's mixer and the car's microphone from the manager. The touch screen comes from the manager too, relayed by the
+manager's mixer, the car's microphone from the manager, its display composed
+through the manager, its SOME/IP cluster links and automatic cluster protocol
+selection, TLS through the SDK's mbedTLS library, iDrive Bluetooth/speech DSI
+services through the manager, and phones on USB through the manager. The touch screen comes from the manager too, relayed by the
 adapter to the daemon's own touch forwarder. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
 daemon and stands for it on the manager's bridge, and gives the daemon the
@@ -72,16 +75,17 @@ under Android Auto, steps aside for the reverse camera, park assist, camera
 views and screens the car opens, keeps Android Auto during calls, feeds the
 daemon its car data and has the manager open its port in the packet filter;
 see [docs/upstream-interface.md](docs/upstream-interface.md). The package
-declares bridge 1.17 (the touch screen, the iDrive controller, the
-microphone and the picture's place on the panel through the manager) and
-carries what the phone app shows before an install (the NBT-AAD version, the
-project, its licence and notice), so it needs NBT Manager 0.22.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+declares bridge 1.19 (the touch screen, the iDrive controller, the
+microphone, the display composition, SOME/IP cluster links, iDrive DSI
+services, and USB accessory mode through the manager) and carries what the
+phone app shows before an install (the NBT-AAD version, the project, its
+licence and notice), so it needs NBT Manager 0.24.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid
 flowchart LR
   MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
-  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6 to S10)"]
+  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket · SOME/IP · DSI · USB"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6 to S16)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
   AAD -->|"native audio<br/>(nbt-asound.so)<br/>voice prompts"| MIX["NBT Manager's<br/>audio mixer"]
   AAD <-->|"MOST records<br/>(NBT_MOST_FD)<br/>controller states<br/>microphone"| MGR
@@ -112,7 +116,7 @@ make package APP_KEY=<key> APP_VERSION=<x.y.z> APP_SEQ=<n>
 
 `qnx` builds the adapter on the SDK, and the daemon from NBT-AAD's sources as
 its Makefile lists them, linked against the car's own libraries (libsocket,
-libssl, libcrypto, libscreen, libusbdi, liba2i_client) by name; then appends
+libscreen, libusbdi, liba2i_client) by name; then appends
 the daemon to the adapter: `build/nbt-android-auto-qnx` is the package's one
 executable.
 
@@ -128,7 +132,7 @@ key after approval (the `release` environment, secret `APPS_SIGNING_KEY`, tags
 repository's own version (the sequence is X·10⁶ + Y·10³ + Z); each release
 names the NBT-AAD commit it carries. `release/sdk.ref` is the SDK commit that
 both the release and `ci.yml` build against:
-[SDK 0.6.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.6.0). A local test package takes
+[SDK 0.8.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.8.0). A local test package takes
 `APP_VERSION` and `APP_SEQ`.
 
 ## Settings
