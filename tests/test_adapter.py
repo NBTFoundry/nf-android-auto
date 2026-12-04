@@ -621,8 +621,7 @@ class AdapterTest(unittest.TestCase):
         lifts every finger first."""
         ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
         self.addCleanup(ours.close)
-        fd = 12
-        self.assertFalse(fd_open(fd))
+        fd = next(n for n in range(12, 64) if not fd_open(n))
         os.dup2(theirs.fileno(), fd)
         theirs.close()
         self.track(fd)

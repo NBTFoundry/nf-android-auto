@@ -38,6 +38,15 @@ const char kStateConnected[] = "connected";    // upstream: milestone-7/src/main
 const char kTransportWifi[] = "wifi";          // upstream: milestone-7/src/main.cpp
 const char kTransportUsb[] = "usb";            // upstream: milestone-7/src/main.cpp
 
+// The hint record, "<net>|<hint>", why a waiting phone is stuck (v1.9.113+).
+const char kHintFile[] = "nbt-aad-hint";  // upstream: milestone-7/src/main.cpp
+const char kHintCoding[] = "coding";      // upstream: milestone-7/src/status_hint.hpp
+const char kHintNoJoin[] = "nojoin";      // upstream: milestone-7/src/status_hint.hpp
+const char kHintBt[] = "bt";              // upstream: milestone-7/src/status_hint.hpp
+const char kHintNoWifi[] = "nowifi";      // upstream: milestone-7/src/status_hint.hpp
+const char kHintNoSsid[] = "nossid";      // upstream: milestone-7/src/status_hint.hpp
+const char kHintNoPhone[] = "nophone";    // upstream: milestone-7/src/status_hint.hpp
+
 // Its own log in the same folder, fresh at each start (unless it logs to a
 // USB stick): copied into the application log when it ends.
 const char kLogFile[] = "nbt-aad.log";  // upstream: milestone-7/src/usb_log.hpp

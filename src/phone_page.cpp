@@ -26,12 +26,14 @@ bool PhonePage::init() {
   return page_.init();
 }
 
-void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool restarting) {
+void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool restarting,
+                     const char* hint) {
   if (!page_.available()) return;
   char line[NBT_COMPANION_TEXT_MAX + 1];
   page_.begin();
   page_.title("Android Auto");
   page_.text(restarting ? "Restarting Android Auto" : state);
+  if (!restarting && hint && hint[0]) page_.text(hint);
   snprintf(line, sizeof(line), "Connection: %s",
            connection_text(settings.get("connection", "wifi-direct")));
   page_.text(line);

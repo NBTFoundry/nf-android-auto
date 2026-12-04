@@ -17,8 +17,10 @@ class PhonePage {
   bool init();
   bool available() const { return page_.available(); }
   /* Publishes the page (written only when it changed). `state`: the menu's
-   * status label; `restarting` while a restart from the phone runs. */
-  void show(const char* state, const nbt::app::Settings& settings, bool restarting);
+   * status label; `restarting` while a restart from the phone runs; optional
+   * `hint` explaining a waiting stall. */
+  void show(const char* state, const nbt::app::Settings& settings, bool restarting,
+            const char* hint = NULL);
   /* Whether the phone asked for a restart since the last call. */
   bool restart_requested();
 

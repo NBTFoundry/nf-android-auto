@@ -163,7 +163,8 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
   uint64_t last_ping = monotonic_ms();
   while (!lc.stopping()) {
     const bool restarting = restart.step != Restart::kNone;
-    phone.show(aa::current_status_label("Starting"), lc.settings(), restarting);
+    phone.show(aa::current_status_label("Starting"), lc.settings(), restarting,
+               aa::current_hint_detail());
     if (phone.restart_requested() && !restarting) {
       log_info("phone: restarting Android Auto");
       begin_restart(restart, lc, bridge, daemon);

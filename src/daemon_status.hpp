@@ -23,10 +23,16 @@ bool read_state(DaemonState* out);
 
 /* The menu's status label for a status record (at most 24 characters):
  * "Waiting for phone", "No Wi-Fi: USB only", "Connecting",
- * "Connected (Wi-Fi)", "Connected (USB)". NULL for a record it cannot read. */
-const char* status_label(const char* record);
-/* The label for the current status file, or `fallback`. */
+ * "Connected (Wi-Fi)", "Connected (USB)", or a concise connection hint while
+ * waiting. NULL for a record it cannot read. */
+const char* status_label(const char* record, const char* hint_record = NULL);
+/* The label for the current status file (with hints), or `fallback`. */
 const char* current_status_label(const char* fallback);
+/* Concise sentence for the phone page describing why a waiting phone is stuck,
+ * or NULL when connected or no actionable hint is present. */
+const char* hint_detail(const char* record, const char* hint_record);
+/* Current phone page hint detail from shared memory, or NULL. */
+const char* current_hint_detail();
 
 }  // namespace aa
 

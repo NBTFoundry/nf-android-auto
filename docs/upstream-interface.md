@@ -50,6 +50,7 @@ day/night words also go to `nbt-aad-gear`, `nbt-aad-pdc` and
 | --- | --- | --- |
 | `nbt-aad-state` | `<state> <pid> <overlay> <preview> <mask>` | which process is the daemon; `overlay` 1-5 while Android Auto is on screen (the focus hold, bridge 1.6) |
 | `nbt-aad-status` | `<waiting-phone\|connecting\|connected>\|<carplay>\|<wfd>\|<usb>\|<wifi\|usb\|->` | the menu's status label |
+| `nbt-aad-hint` | `<wfd\|cp\|->\|<coding\|nojoin\|bt\|nowifi\|nossid\|nophone\|->` | why a waiting phone is stuck (menu status label and phone page detail) |
 | `nbt-aad-surface`, `nbt-aad-lm1280` | the LayerManager surface and saved geometry | clean-up after a SIGKILL (seam S3) |
 
 ## Settings

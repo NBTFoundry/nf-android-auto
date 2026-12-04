@@ -153,6 +153,47 @@ void test_status() {
   for (size_t i = 0; i < sizeof(longest) / sizeof(longest[0]); ++i) {
     CHECK(strlen(aa::status_label(longest[i])) <= 24);
   }
+  const struct {
+    const char* record;
+    const char* hint;
+    const char* want_label;
+    const char* want_detail;
+  } hint_cases[] = {
+      {"waiting-phone|1|0|1|-", "wfd|coding", "Check Wi-Fi coding",
+       "Car refused Android Auto link (check coding)"},
+      {"waiting-phone|0|1|0|-", "wfd|nojoin", "Re-pair phone (Wi-Fi)",
+       "Phone did not join car Wi-Fi: forget and re-pair"},
+      {"waiting-phone|0|1|0|-", "wfd|bt", "Re-pair phone (BT)",
+       "Bluetooth connected, no AA link: forget and re-pair"},
+      {"waiting-phone|0|0|1|-", "-|nowifi", "No Wi-Fi: USB only",
+       "No car Wi-Fi available: connect over USB"},
+      {"waiting-phone|0|0|0|-", "-|nowifi", "No Wi-Fi or USB",
+       "No car Wi-Fi available: connect over USB"},
+      {"waiting-phone|0|1|0|-", "wfd|nossid", "No Wi-Fi group name",
+       "Wi-Fi Direct has no group name"},
+      {"waiting-phone|0|1|0|-", "wfd|nophone", "Connect phone (BT)",
+       "Connect your phone to the car over Bluetooth"},
+      {"waiting-phone|0|1|0|-", "wfd|-", "Waiting for phone", NULL},
+      {"waiting-phone|0|1|0|-", "wfd|future", "Waiting for phone", NULL},
+      {"waiting-phone|0|1|0|-", "torn", "Waiting for phone", NULL},
+      {"waiting-phone|0|1|0|-", NULL, "Waiting for phone", NULL},
+      {"connecting|0|1|0|-", "wfd|nojoin", "Re-pair phone (Wi-Fi)",
+       "Phone did not join car Wi-Fi: forget and re-pair"},
+      {"connecting|0|1|0|-", "wfd|bt", "Connecting", NULL},
+      {"connected|0|1|0|wifi", "wfd|bt", "Connected (Wi-Fi)", NULL},
+  };
+  for (size_t i = 0; i < sizeof(hint_cases) / sizeof(hint_cases[0]); ++i) {
+    const char* label = aa::status_label(hint_cases[i].record, hint_cases[i].hint);
+    CHECK(label != NULL && strcmp(label, hint_cases[i].want_label) == 0);
+    CHECK(strlen(label) <= 24);
+    const char* detail = aa::hint_detail(hint_cases[i].record, hint_cases[i].hint);
+    if (hint_cases[i].want_detail) {
+      CHECK(detail != NULL && strcmp(detail, hint_cases[i].want_detail) == 0);
+      CHECK(strlen(detail) <= 120);
+    } else {
+      CHECK(detail == NULL);
+    }
+  }
 
   aa::DaemonState st;
   CHECK(aa::parse_state("connected        4242 1 0 0\n", &st));
