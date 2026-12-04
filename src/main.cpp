@@ -234,19 +234,23 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     return 1;
   }
   if (!aa::apply_flags(settings, data_dir)) return 1;
-  /* The manager opened the daemon's port (capability `net`): the daemon
-   * leaves the packet filter on instead of switching it off. */
-  if (lc.net_rules()[0] && !aa::add_env(&settings, aa::kKeepPfVar, "1")) return 1;
-  /* Nothing written into the car's own firewall rules: the manager opens the
-   * port for the run, else the daemon switches the filter off for it. */
-  if (!aa::add_env(&settings, aa::kPfAutoVar, "0")) return 1;
+  /* The manager opened the daemon's port (capability `net`, required): the
+   * daemon leaves the packet filter on and writes nothing into the car's own
+   * rules (it forces both itself too, seam S17). */
+  if (!lc.net_rules()[0]) {
+    log_info("NBT Manager opened no port for the phone (net): not started");
+    return 1;
+  }
+  if (!aa::add_env(&settings, aa::kKeepPfVar, "1") || !aa::add_env(&settings, aa::kPfAutoVar, "0")) {
+    return 1;
+  }
   /* The cluster's protocol from the car itself (seam S13), never a setting. */
   if (!aa::add_env(&settings, aa::kClusterVar, aa::kClusterAuto)) return 1;
   /* Native audio plays through the SDK's nbt-asound.so, as every
    * application's sound: NBT Manager's mixer, which builds the audio
    * connection the manager's Native audio setting names and keeps iDrive
    * from switching to it; the library finds the manager's variables in the
-   * daemon's environment. Without it, the daemon's own browser source. */
+   * daemon's environment. Without it, no native audio (seam S17). */
   const char* asound = daemon.install_asound();
   if (!aa::add_env(&settings, aa::kBrowserEntVar, "0")) return 1;
   if (asound[0]) {
@@ -265,12 +269,12 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     daemon.pass_fd(most_fd, most_fd);
     log_info("MOST: through the manager (fd %d)", most_fd);
   } else if (most && !aa::add_env(&settings, aa::kMostFdVar, "")) {
-    return 1; /* not passed on: the daemon's own DSI client */
+    return 1; /* not passed on: no MOST (seam S17) */
   }
   /* NBT Manager's controller while iDrive is held for Android Auto
    * (capabilities `controller` and `hold`): the daemon reads it on the thread
-   * of its MOST client over the manager's socket (seam S8). Without it, the
-   * controller's MOST messages. */
+   * of its MOST client over the manager's socket (seam S8). Without it, no
+   * knob: the MOST policy has no controller rule. */
   const int controller_fd = lc.has_cap("controller") && lc.has_cap("hold") && most_fd >= 0 &&
                                     most_fd != aa::kDaemonControllerFd
                                 ? lc.controller_fd()
@@ -286,7 +290,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   }
   /* NBT Manager's microphone while Android Auto is on screen (capability
    * `mic`): the daemon asks for it on its descriptor 5 (seam S10). Without
-   * it, the car's microphone directly. Its voice prompts reach the manager's
+   * it, no microphone (seam S17). Its voice prompts reach the manager's
    * mixer through NBT_AUDIO_MIXER (seam S9). */
   const int mic_fd = most_fd != aa::kDaemonMicFd ? lc.mic_fd() : -1;
   if (mic_fd >= 0) {
@@ -300,8 +304,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   }
   /* NBT Manager's SOME/IP links to the instrument cluster (capability
    * `someip`): the daemon's KOMBI connections open through it on its
-   * descriptor 4, under the package's policy (seam S12). Without it, the
-   * daemon connects to the KOMBI itself. */
+   * descriptor 4, under the package's policy (seam S12). Without it, no
+   * cluster connection (seam S17). */
   int someip_fd = -1;
   const char* someip = getenv(aa::kSomeipFdVar);
   if (lc.has_cap("someip") && someip && nbt::app::parse_int_range(someip, 3, 1023, &someip_fd)) {
@@ -316,7 +320,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   /* NBT Manager's DSI clients (capability `dsi`): the daemon's clients of
    * iDrive's services (Bluetooth, the speech scenario) are held by the
    * manager on its descriptor 3, under the package's policy (seam S15).
-   * Without it, the daemon opens them itself. */
+   * Without it, none (seam S17). */
   int dsi_fd = -1;
   const char* dsi = getenv(aa::kDsiFdVar);
   if (lc.has_cap("dsi") && dsi && nbt::app::parse_int_range(dsi, 3, 1023, &dsi_fd)) {
@@ -330,8 +334,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   }
   /* NBT Manager's phones on USB (capability `accessory`): the manager
    * switches the phone and carries its accessory's transfers, on the
-   * daemon's descriptor 8 (seam S16). Without it, the daemon uses io-usb
-   * itself. */
+   * daemon's descriptor 8 (seam S16). Without it, no phone on USB (seam
+   * S17). */
   int accessory_fd = -1;
   const char* accessory = getenv(aa::kAccessoryFdVar);
   if (lc.has_cap("accessory") && accessory &&
@@ -346,8 +350,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   }
   /* NBT Manager composes the panel (capabilities `hold` and `panel`): granted
    * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
-   * S11). Otherwise (an older manager, another application has them) it
-   * places them itself. */
+   * S11). Otherwise (another application has them) nothing places them
+   * (seam S17). */
   int picture = 0, overlay = 0, bar = 0;
   if (lc.panel_surfaces(&picture, &overlay, &bar) &&
       picture == static_cast<int>(aa::kPanelPicture) &&
@@ -366,7 +370,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   /* NBT Manager's touch frames while iDrive is held for Android Auto
    * (capabilities `hold` and `touch`): relayed to the daemon's own touch
    * forwarder on a loopback port it binds instead of the car's. Without them
-   * the daemon takes the car's port itself. */
+   * no touch: the daemon never takes the car's port (seam S17). */
   aa::TouchRelay touch;
   const uint16_t touch_port = lc.has_cap("touch") && lc.has_cap("hold") && lc.touch_fd() >= 0
                                   ? aa::TouchRelay::pick_port()

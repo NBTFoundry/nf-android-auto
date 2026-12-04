@@ -17,16 +17,18 @@ and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
-submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with twelve changes kept on
+submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with thirteen changes kept on
 our fork ([seams S1, S6 to
-S16](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
+S17](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
 its files under `NBT_DATA_DIR`, its MOST client over NBT Manager's
 `most` socket, its picture through the SDK's video decoder, the iDrive
 controller as the manager decodes it, its voice prompts through the
 manager's mixer, the car's microphone from the manager, its display composed
 through the manager, its SOME/IP cluster links and automatic cluster protocol
 selection, TLS through the SDK's mbedTLS library, iDrive Bluetooth/speech DSI
-services through the manager, and phones on USB through the manager. The touch screen comes from the manager too, relayed by the
+services through the manager, and phones on USB through the manager; and
+none of NBT-AAD's own ways to the car left in the build (S17): a part the
+manager does not grant stays off. The touch screen comes from the manager too, relayed by the
 adapter to the daemon's own touch forwarder. It adds an adapter, an
 [SDK](https://github.com/NBTFoundry/sdk) application that starts NBT-AAD's
 daemon and stands for it on the manager's bridge, and gives the daemon the
@@ -85,7 +87,7 @@ another install's daemon runs.
 ```mermaid
 flowchart LR
   MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
-  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket · SOME/IP · DSI · USB"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6 to S16)"]
+  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket · SOME/IP · DSI · USB"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6 to S17)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
   AAD -->|"native audio<br/>(nbt-asound.so)<br/>voice prompts"| MIX["NBT Manager's<br/>audio mixer"]
   AAD <-->|"MOST records<br/>(NBT_MOST_FD)<br/>controller states<br/>microphone"| MGR
@@ -115,8 +117,8 @@ make package APP_KEY=<key> APP_VERSION=<x.y.z> APP_SEQ=<n>
 ```
 
 `qnx` builds the adapter on the SDK, and the daemon from NBT-AAD's sources as
-its Makefile lists them, linked against the car's own libraries (libsocket,
-libscreen, libusbdi, liba2i_client) by name; then appends
+its Makefile lists them, linked against libsocket, libscreen, libm and libc
+only (`qnx-check` fails on any other); then appends
 the daemon to the adapter: `build/nbt-android-auto-qnx` is the package's one
 executable.
 

@@ -27,7 +27,7 @@ the start.
 | Environment | The manager's (iDrive's `PATH`, `LD_LIBRARY_PATH`, `LD_PRELOAD`, `GRAPHICS_ROOT`, `TZ`, and its audio variables `NBT_AUDIO_MIXER`, `NBT_AUDIO_CONN`, `NBT_AUDIO_A2I`, `NBT_AUDIO_ROUTE_NOTE`), the settings' `NBT_*` variables first; `NBT_PF_AUTO=0` (the daemon never writes the car's `/etc/pf.conf`) |
 | Native audio | The SDK's `nbt-asound.so`, appended to the daemon and copied next to it, is the libasound the daemon loads (`NBT_BROWSER_ASOUND`): what it plays goes through the SDK's audio output, so through NBT Manager's mixer, which builds the connection the manager's Native audio setting names and keeps iDrive from switching to its screen (manager `docs/audio-mixer.md`). `NBT_BROWSER_CONN=0`: the daemon builds no connection itself; `NBT_BROWSER_ENT=0`: not its own Entertainment output. A package whose daemon carries no library: the daemon's browser source (0xb8) |
 | Descriptors | `/dev/null` for all three, nothing of the bridge: the daemon then keeps its own log, 5 MB in `/dev/shmem/nbt-aad.log` (or on a USB stick with the flag `usblog` in the data folder); the manager's 64 KiB application log holds the adapter's lines and, once the daemon ends, the first 8 KiB and last 16 KiB of its RAM log (the Wi-Fi source and Bluetooth set-up, then its last lines) |
-| Health check | `nbt-aad --license`: the program and the car's libraries it links load; nothing else is touched |
+| Health check | `nbt-aad --license`: the program and the libraries it links (libsocket, libscreen, libm, libc) load; nothing else is touched |
 | Ready | The first `pong` on the control port, within 4.5 s |
 | Alive | A `pong` every 2 s; three missed answers stop it as hung |
 | Stop | `quit`, then SIGTERM after 3 s and SIGKILL after 10 s (iDrive's Force Stop) |
@@ -80,7 +80,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 160 lines in fourteen NBT-AAD files.
+v1.9.125: 290 lines in 23 NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -99,6 +99,7 @@ v1.9.125: 160 lines in fourteen NBT-AAD files.
 | S14 | `nbtfoundry-v1.9.125`, `src/aa_cryptor_sdk.cpp`; hooks in `aa_cryptor.{hpp,cpp}` | Built with `NBT_SDK_TLS`, the session's TLS runs on the SDK's `nbt::app::TlsClient` (mbedTLS, `libnbt-tls`) instead of the car's OpenSSL: same head unit certificate and key, sent byte for byte (its dates carry UTC offsets, which the SDK takes). The daemon no longer links libssl or libcrypto. Host-tested by `tests/tls_seam_test.cpp` |
 | S15 | `nbtfoundry-v1.9.125`, `src/dsi_bridge.{hpp,cpp}`; hooks in `dsi_client.{hpp,cpp}` | Built with `NBT_DSI_BRIDGE` and given `NBT_DSI_FD` (capability `dsi`, bridge 1.19), the daemon's DSI clients (Bluetooth GAP, the hands-free audio service) are clients NBT Manager opens with the SDK's `nbt::app::Dsi`, under the package's policy: open, requests and notifications go to the manager, attach, detach and data come back. Not granted, `NBT_DSI_FD=`, and the daemon registers with iDrive's DSI itself. Host-tested by `tests/dsi_bridge_test.cpp` |
 | S16 | `nbtfoundry-v1.9.125`, `src/usb_managed.{hpp,cpp}`; hooks in `usb_direct.{hpp,cpp}`, `usb_accessory.cpp` | Built with `NBT_USB_MANAGED` and given `NBT_ACCESSORY_FD` (capability `accessory`, bridge 1.19), `UsbDirect` and its links go through NBT Manager with the SDK's `nbt::app::Accessory`: the manager switches phones with the daemon's identity, keeps iDrive's accessory driver away and carries each accessory's transfers; no `/dev/android*` or `/dev/oap*` node is used. A restarted daemon starts a new session on the same descriptor. Not granted, `NBT_ACCESSORY_FD=`, and the daemon uses io-usb itself. Host-tested by `tests/usb_managed_test.cpp` |
+| S17 | `nbtfoundry-v1.9.125`, `src/nbt_manager_only.hpp`, `src/audio/a2i_off.cpp`; hooks in `main.cpp`, `usb_direct.cpp`, `video_manager.cpp` and the seams S6-S16 | Built with `NBT_MANAGER_ONLY`, each seam's managed path is its only one: a channel the manager did not grant leaves that part off, said once in the log ("NBT Manager did not grant ...: off"), never NBT-AAD's own way to the car. `a2i_off.cpp` replaces `a2i_stream.cpp` (no A2I endpoint of its own); the firewall is the manager's (`NBT_KEEP_PF=1`, `NBT_PF_AUTO=0` forced: never `pfctl -d`); touches only from the adapter's relay; the picture only through the SDK's decoder, which starts the car's mm-renderer when none runs. Built with `-ffunction-sections` and `--gc-sections`, the daemon needs only libsocket, libscreen, libm and libc (`make qnx-check`, `tools/check_needed.py`) |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -107,7 +108,7 @@ The package declares `most` optional with NBT-AAD's MOST functions as its
 policy (`release/package.base`, every number checked against the pin by
 `make check-protocol`). Granted, the adapter hands the manager's socket to
 the daemon at the same descriptor (`NBT_MOST_FD`); not granted, the daemon
-gets `NBT_MOST_FD=` and opens its own DSI client. Over the bridge: the
+gets `NBT_MOST_FD=` and has no MOST (seam S17). Over the bridge: the
 steering wheel (keys, favourites touch, the thumb wheel), speed, gear,
 driving condition and parking brake, the car's
 GNSS position and heading, the volume, and the HUD/cluster navigation
@@ -136,7 +137,7 @@ Android Auto and sends each sample as a frame on `NBT_TOUCH_FD`; the adapter
 forwarder binds instead of the car's (`NBT_TOUCH_PORT`, with
 `NBT_TOUCH_CONNECT=0` so it takes them from the loopback). The daemon's
 scaling, gestures and favourites taps are unchanged, and no NBT-AAD file is.
-Not granted, the daemon takes the car's port itself, as before.
+Not granted: no touch; the daemon never takes the car's port (seam S17).
 
 ## Voice prompts and microphone: through the manager
 
@@ -145,10 +146,9 @@ hands the manager's descriptor to the daemon as its descriptor 5
 (`NBT_MIC_FD=5`): when the phone opens the microphone, the daemon asks for it
 there and the manager records the car's microphone only while Android Auto
 is on screen (iDrive held for it); seam S10. Not granted, `NBT_MIC_FD=`, and
-the daemon opens the car's microphone itself. Voice prompts need no
-capability: the daemon finds the mixer in `NBT_AUDIO_MIXER` (seam S9). With
-both, the daemon no longer uses the car's A2I library in Bluetooth and browser
-audio modes; it still links it for A2I audio mode.
+no microphone. Voice prompts need no capability: the daemon finds the mixer
+in `NBT_AUDIO_MIXER` (seam S9). The daemon has no A2I endpoint of its own
+(seam S17).
 
 ## Display: composed by the manager
 
@@ -159,8 +159,8 @@ pill, the favourites strip), the adapter passes them on with
 (seam S11). NBT Manager then composes layer 0x80000000 from the hold
 requests the adapter already writes: `hold` the pill over the picture with
 iDrive's surface 256 hidden, `peek` the strip over both with 256 behind it,
-`release` 256 alone. Not granted (an older manager, other surfaces),
-`NBT_PANEL=`, and the daemon places its surfaces itself. Still the
+`release` 256 alone. Not granted (other surfaces), `NBT_PANEL=`, and
+nothing places them (seam S17). Still the
 daemon's own: the strip's visibility and its capture of 256
 (`LayerManagerControl dump`), the CarPlay check (`get surface 1280`), the
 panel size (`get screen 0`) and the opt-in `NBT_DIAG` dump.
@@ -173,8 +173,8 @@ route guidance (`b006`: methods 0002-0004, 0009-000c, 000e, 0010) and lists
 services checked against the pin by `make check-protocol`). Granted, the
 adapter hands the manager's channel to the daemon as its descriptor 4
 (`NBT_SOMEIP_FD=4`): each KOMBI connection is a link the manager opens and
-whose requests it checks (seam S12). Not granted, `NBT_SOMEIP_FD=`, and the
-daemon connects to the KOMBI itself. Still the daemon's own: the media
+whose requests it checks (seam S12). Not granted, `NBT_SOMEIP_FD=`, and no
+cluster connection (seam S17). Still the daemon's own: the media
 list's `/dev/bpf` sniff (opt-in `NBT_KOMBI_TRACKS`) and the iDrive-route
 check that reads `sloginfo`.
 
@@ -188,8 +188,7 @@ service (`Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio` 1.0: requests
 `make check-protocol`). Granted, the adapter hands the manager's channel to
 the daemon as its descriptor 3 (`NBT_DSI_FD=3`): each DSI client is one the
 manager opens and whose requests and notifications it checks (seam S15).
-Not granted, `NBT_DSI_FD=`, and the daemon registers with iDrive's DSI
-itself.
+Not granted, `NBT_DSI_FD=`, and no DSI client (seam S17).
 
 ## USB: through the manager
 
@@ -200,13 +199,12 @@ the daemon's identity (`NBT_USB_MANUFACTURER`, `NBT_USB_MODEL`), claims
 iDrive's accessory driver, and carries each accessory's bulk pair; the
 daemon's USB reset and its start-up check for a phone left in an earlier
 session go through it too (seam S16). Not granted, `NBT_ACCESSORY_FD=`, and
-the daemon uses io-usb itself.
+no phone on USB (seam S17).
 
 ## Bridge 1.6: what the plugin did
 
-The package declares bridge 1.6 with `hold`, `car-data` and `net` optional
-(`release/package.base`): a manager without them still runs it, with
-`status` only. [src/daemon_bridge.cpp](../src/daemon_bridge.cpp) follows the
+The package requires `hold` and `net` and declares `car-data` optional
+(`release/package.base`). [src/daemon_bridge.cpp](../src/daemon_bridge.cpp) follows the
 plugin's rules (NBT-AAD's `rhmiapp/nbt_aad_app.cpp`), with its own parsers
 (`rhmiapp/cds_parse.hpp`).
 
@@ -229,7 +227,8 @@ plugin's rules (NBT-AAD's `rhmiapp/nbt_aad_app.cpp`), with its own parsers
   the word above, as the plugin sent it.
 - **Firewall** (`bridge-net=tcp:5277@uap0+wfd0`): the manager opens TCP 5277
   on the CarPlay hotspot and the Wi-Fi Direct group for the run (and keeps the
-  group on); the daemon gets `NBT_KEEP_PF=1` and leaves the filter on.
+  group on); the daemon gets `NBT_KEEP_PF=1` and leaves the filter on. No
+  port, no start: the daemon never switches the filter off (seam S17).
 
 Not carried over: the plugin's "Show iDrive warnings" (Android Auto coming
 back by itself after a warning closes), its `NBT_AA_*` options in

@@ -91,7 +91,7 @@ class AdapterTest(unittest.TestCase):
         return predicate()
 
     def launch(self, mode="", launch="user", settings=None, extra_env=None, extra_fds=(),
-               page=False):
+               page=False, net=True):
         ready_r, ready_w = self.track(*os.pipe())
         # The status channel is a file the application rewrites in place.
         self.status_path = os.path.join(self.tmp, "status")
@@ -117,6 +117,11 @@ class AdapterTest(unittest.TestCase):
                         "NBT_COMPANION_FD": "11", "NBT_COMPANION_EVENTS": self.events_path,
                         "NF_AA_TEST_PAGE": self.page_path})
             command = ["bash", "-c", 'exec "$0" "$@" 11<>"$NF_AA_TEST_PAGE"', *command]
+        # `net` is required (seam S17): every start has the manager's port.
+        if net and "net" not in env["NBT_BRIDGE_CAPS"].split(","):
+            env["NBT_BRIDGE_CAPS"] += ",net"
+        if net:
+            env.setdefault("NBT_NET", "tcp:5277@uap0+wfd0")
         # In a process group of its own, as NBT Manager starts each application.
         proc = subprocess.Popen(
             command,
@@ -670,15 +675,24 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
-    def test_bridge_15_manager_gets_nothing_new(self):
+    def test_net_only_gets_nothing_new(self):
         proc, ready_r = self.launch(mode="connected", extra_env={"NBT_AUDIO_CONN": "0",
                                                                  "NBT_AUDIO_A2I": "../x"})
         self.assertEqual(read_byte(ready_r, 5), b"R")
-        self.assertNotIn("NBT_KEEP_PF", self.records("start")[0]["env"])
+        env = self.records("start")[0]["env"]
+        self.assertEqual((env["NBT_KEEP_PF"], env["NBT_PF_AUTO"]), ("1", "0"))
         proc.send_signal(signal.SIGTERM)
         code, out = self.finish(proc)
         self.assertEqual(code, 0, out)
-        self.assertIn("bridge: focus hold off, car data off, network rules none", out)
+        self.assertIn("bridge: focus hold off, car data off, network rules tcp:5277@uap0+wfd0", out)
+
+    def test_no_port_from_the_manager_no_start(self):
+        """Without `net` the daemon would need the car's firewall off: not started (seam S17)."""
+        proc, ready_r = self.launch(mode="connected", net=False)
+        code, out = self.finish(proc)
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("NBT Manager opened no port for the phone (net): not started", out)
+        self.assertEqual(self.records("start"), [])
 
     def test_package_declares_the_car_data_it_reads(self):
         root = os.path.join(os.path.dirname(__file__), "..")
@@ -796,8 +810,10 @@ class AdapterTest(unittest.TestCase):
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
         self.assertEqual(lines[lines.index("--bridge") + 1], "1.19")  # dsi
+        # Only through the manager (seam S17): its hold and its port required.
+        self.assertEqual(lines[lines.index("--bridge-uses") + 1], "hold,net")
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory")
+                         "status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory")
         # DSI: Bluetooth GAP and the hands-free audio service only.
         self.assertEqual([r.split(":")[0] for r in lines[lines.index("--bridge-dsi") + 1].split(",")],
                          ["BSS_GAP.SGBluetoothGap", "Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio"])

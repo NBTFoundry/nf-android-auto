@@ -10,9 +10,10 @@ android-auto
 nbt_6.5_armv7
 --bridge
 1.19
---bridge-uses=
+--bridge-uses
+hold,net
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
@@ -44,8 +45,6 @@ phone_gps|Use the phone's GPS|off|off,on
 wheel_media|LCI wheel media keys|auto|auto,on
 --setting
 carplay|CarPlay compatibility|off|off,on
---setting
-video|Video decoder|sdk|sdk,nbt-aad
 --setting
 cluster_nav|Turns in cluster/HUD|on|off,on
 --setting

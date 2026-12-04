@@ -255,14 +255,15 @@ $(QNX_ADAPTER): $(QNX_ADAPTER)-unstripped
 aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $(abspath tools/print_var.mk) print-$(1))
 # Plus our fork's own files, which NBT-AAD's Makefile does not list (seams
 # kept in new files: docs/upstream-interface.md).
-AAD_SRCS := $(call aad_var,SRCS) src/most/bridge.cpp src/video_sdk.cpp src/car/controller_feed.cpp \
-	src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp src/aa_cryptor_sdk.cpp \
-	src/dsi_bridge.cpp src/usb_managed.cpp
+# NBT_MANAGER_ONLY (seam S17): src/audio/a2i_off.cpp in place of its A2I streams.
+AAD_SRCS := $(filter-out src/audio/a2i_stream.cpp,$(call aad_var,SRCS)) src/most/bridge.cpp src/video_sdk.cpp \
+	src/car/controller_feed.cpp src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp \
+	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
 AAD_INC := -I$(AAD_DIR)/include -I$(AAD_DIR)/src -Isrc/compat
-AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lscreen -lusbdi -lm
+AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -lm
 # NBT_MOST_BRIDGE: its MOST client over the manager's socket when granted
 # (seam S6), with the SDK's copy of the record codec (nbt/most_wire.h, linked
 # from the SDK's library). NBT_SDK_VIDEO: its video through the SDK's decoder
@@ -282,9 +283,9 @@ AAD_LDLIBS := -rpath /opt/mm/lib:/lib:/usr/lib -la2i_client -lsocket -lscreen -l
 # nbt::app::Accessory).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
-	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED \
-	-idirafter $(NBT_SDK_ROOT)/include
-AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w $(AAD_INC)
+	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_MANAGER_ONLY \
+	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
+AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)
 	@mkdir -p $(dir $@)
@@ -316,13 +317,16 @@ $(QNX_APP): $(QNX_ADAPTER) $(QNX_DAEMON_ASOUND)
 
 qnx: $(QNX_APP)
 
-# The car runs QNX 6.5.0 SP1: the adapter's imports must exist there. The
-# daemon also links the car's own liba2i_client and its newer OpenSSL (1.0.1).
+# The car runs QNX 6.5.0 SP1: the adapter's and the daemon's imports must
+# exist there. The daemon reaches the car only through NBT Manager (seam S17):
+# it needs no library beyond these (no io-usb, A2I or OpenSSL).
 QNX65_SP1_SYSROOT ?= $(HOME)/src/tools/qnx-6.5sp1-tools/sdk/target/qnx6
+QNX_DAEMON_NEEDED := libsocket.so.3 libscreen.so.1 libm.so.2 libc.so.3
 qnx-check: qnx
+	@$(PYTHON) tools/check_needed.py --readelf $(NBT_MOD_READELF) $(QNX_DAEMON)-unstripped $(QNX_DAEMON_NEEDED)
 	@if test -d "$(QNX65_SP1_SYSROOT)"; then \
 		$(PYTHON) $(NBT_SDK_ROOT)/tools/check_qnx_imports.py --sysroot "$(QNX65_SP1_SYSROOT)" \
-			--readelf $(NBT_MOD_READELF) $(QNX_ADAPTER)-unstripped $(QNX_ASOUND); \
+			--readelf $(NBT_MOD_READELF) $(QNX_ADAPTER)-unstripped $(QNX_ASOUND) $(QNX_DAEMON)-unstripped; \
 	else echo "skipped: no QNX 6.5.0 SP1 sysroot at $(QNX65_SP1_SYSROOT)"; fi
 
 # --- QNX 6.5 SP1 VM (the SDK's tools/qnx65-vm): the real daemon under the

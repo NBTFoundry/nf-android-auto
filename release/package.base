@@ -2,56 +2,47 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.19 (NBT Manager 0.24.0 or later), `status` (README, "Status": the
-# menu label), optional `companion` (the page in the phone app,
-# src/phone_page.cpp) and, optional, what NBT-AAD's iDrive plugin did
-# (docs/upstream-interface.md, "Bridge 1.6"): `hold` (iDrive held on a blank
-# state while Android Auto is on screen), `car-data` (the plugin's car data:
-# src/protocol.hpp's kCds* names, in that order) and `net` (TCP 5277, the
-# phone's Android Auto connection, on the CarPlay hotspot and the Wi-Fi Direct
-# group). Not `show`: the manager would hand the application its surface,
-# which the daemon does not use (it places its own), and stop it when nothing
-# appeared there. Optional `most` (bridge 1.2): the daemon's MOST client runs
-# over the manager's socket (seam S6, docs/upstream-interface.md) with this
-# policy, else over its own DSI client: the steering wheel (15), speed,
-# driving condition, gear and parking brake
-# (05/00), the navigation position and guidance (52/00), the GNSS status and
-# heading (CD/01), the volume (20), and the HUD/cluster navigation terminal
-# (82/00, sent to); its device controls. tools/check_protocol.py finds every
-# number in the pinned sources. Optional `touch` with `hold` (bridge 1.14): the
-# manager forwards the touch screen while iDrive is held for Android Auto
-# (src/touch_relay.cpp), else the daemon takes the car's touch port itself.
-# Optional `controller` with `hold` and `most` (bridge 1.15): the manager's
-# decoded iDrive controller while iDrive is held for Android Auto, read by the
-# daemon instead of the controller's MOST messages (seam S8), so the policy
-# has no E5 rule and the manager registers the controller's instances.
-# Optional `mic` (bridge 1.16, with `hold`): the car's microphone through the
-# manager while Android Auto is on screen (seam S10), else the daemon opens it
-# itself.
-# Optional `panel` (bridge 1.17, with `hold`): the manager composes the
-# daemon's surfaces as its hold requests say (seam S11), else the daemon runs
-# LayerManagerControl itself.
-# Optional `someip` (bridge 1.18): the daemon's connections to the Supra's
-# instrument cluster open through the manager (seam S12), with this policy:
-# route guidance (b006) and the media list (b00e), the methods the daemon
-# sends; else it connects itself. tools/check_protocol.py finds the services.
-# Optional `dsi` (bridge 1.19): the daemon's clients of iDrive's services held
-# by the manager (seam S15), with this policy: Bluetooth GAP (the device and
-# service lists, the SPP record Android Auto's wireless start needs, the
-# phone's link requests) and the speech scenario (add, remove); else it opens
-# them itself. tools/check_protocol.py finds the names and ids.
-# Optional `accessory` (bridge 1.19): phones on USB through the manager (seam
-# S16): it switches them to accessory mode and carries their transfers; else
-# the daemon uses io-usb itself.
+# Bridge 1.19 (NBT Manager 0.24.0 or later). The daemon reaches the car only
+# through the manager (seam S17, docs/upstream-interface.md): an optional
+# capability not granted leaves that part off, never NBT-AAD's own way.
+# Required: `hold` (iDrive held on a blank state while Android Auto is on
+# screen) and `net` (TCP 5277, the phone's Android Auto connection, on the
+# CarPlay hotspot and the Wi-Fi Direct group; the firewall stays on). Not
+# `show`: the manager would hand the application its surface, which the
+# daemon does not use (it places its own), and stop it when nothing appeared
+# there. Optional:
+# - `status` (README, "Status": the menu label), `companion` (the page in the
+#   phone app, src/phone_page.cpp);
+# - `car-data`: the plugin's car data, src/protocol.hpp's kCds* names, in
+#   that order (docs/upstream-interface.md, "Bridge 1.6");
+# - `most` (S6) with this policy: the steering wheel (15), speed, driving
+#   condition, gear and parking brake (05/00), the navigation position and
+#   guidance (52/00), the GNSS status and heading (CD/01), the volume (20),
+#   the HUD/cluster navigation terminal (82/00, sent to); its device controls.
+#   tools/check_protocol.py finds every number in the pinned sources;
+# - `touch` with `hold`: the touch screen relayed by the adapter
+#   (src/touch_relay.cpp);
+# - `controller` with `hold` and `most` (S8): the manager's decoded iDrive
+#   controller, so the policy has no E5 rule;
+# - `mic` with `hold` (S10): the car's microphone;
+# - `panel` with `hold` (S11): the manager composes the daemon's surfaces;
+# - `someip` (S12) with this policy: the KOMBI's route guidance (b006) and
+#   media list (b00e), the methods the daemon sends;
+# - `dsi` (S15) with this policy: Bluetooth GAP (the device and service
+#   lists, the SPP record Android Auto's wireless start needs, the phone's
+#   link requests) and the speech scenario (add, remove);
+# - `accessory` (S16): phones on USB, switched and carried by the manager.
+# tools/check_protocol.py finds the services, names and ids.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
 1.19
---bridge-uses=
+--bridge-uses
+hold,net
 --bridge-optional
-status,hold,car-data,net,companion,most,touch,controller,mic,panel,someip,dsi,accessory
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
