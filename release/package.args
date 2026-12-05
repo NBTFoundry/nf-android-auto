@@ -56,3 +56,8 @@ vehicle|Car make|auto|auto,bmw,toyota,mini,rollsroyce
 drive_mode|Show drive mode changes|off|off,on
 --setting
 favourites|Favourites bar|on|on,off
+
+--icon
+release/icon.png
+--name
+Android Auto
