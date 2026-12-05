@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "phone_page.hpp"
+#include "daemon_settings.hpp"
 
 #include <stdio.h>
 #include <string.h>
@@ -10,6 +11,7 @@
 namespace aa {
 
 const char* connection_text(const char* setting) {
+  setting = connection_mode(setting);
   return !setting                           ? "Wi-Fi Direct"
          : !strcmp(setting, "wifi-hotspot") ? "Wi-Fi hotspot (CarPlay)"
          : !strcmp(setting, "usb")          ? "USB"
@@ -35,7 +37,7 @@ void PhonePage::show(const char* state, const nbt::app::Settings& settings, bool
   page_.text(restarting ? "Restarting Android Auto" : state);
   if (!restarting && hint && hint[0]) page_.text(hint);
   snprintf(line, sizeof(line), "Connection: %s",
-           connection_text(settings.get("connection", "wifi-direct")));
+           connection_text(settings.get("connection", "auto")));
   page_.text(line);
   snprintf(line, sizeof(line), "NBT-AAD %s", aad_version());
   page_.text(line);

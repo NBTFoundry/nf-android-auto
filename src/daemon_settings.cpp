@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -87,11 +88,21 @@ unsigned setting_rows(const SettingRow** rows) {
   return kRowCount;
 }
 
+const char* connection_mode(const char* choice) {
+  if (choice &&
+      (!strcmp(choice, "usb") || !strcmp(choice, "wifi-direct") || !strcmp(choice, "wifi-hotspot")))
+    return choice;
+  const char* count = getenv("NBT_WIFI_PHONE_COUNT");
+  // An old manager or unreadable metadata keeps the historical Wi-Fi default.
+  return count && !strcmp(count, "0") ? "usb" : "wifi-direct";
+}
+
 bool daemon_settings(const nbt::app::Settings& chosen, DaemonSettings* out) {
   memset(out, 0, sizeof(*out));
   for (unsigned r = 0; r < kRowCount; ++r) {
     const SettingRow& row = kRows[r];
     const char* value = chosen.get(row.key);
+    if (!strcmp(row.key, "connection")) value = connection_mode(value);
     int index = value ? position(row.choices, value) : -1;
     if (index < 0) index = position(row.choices, row.fallback);
     char given[DaemonSettings::kEntryMax];

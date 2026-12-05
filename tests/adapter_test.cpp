@@ -96,6 +96,26 @@ void test_connection() {
   CHECK(chosen.set("connection", "bogus")); /* not a choice: the default */
   CHECK(aa::daemon_settings(chosen, &s));
   CHECK(has_env(s, "NBT_USB=0") && has_env(s, "NBT_ALT_WIFI=DIRECT"));
+  CHECK(setenv("NBT_WIFI_PHONE_COUNT", "0", 1) == 0);
+  CHECK(chosen.set("connection", "auto"));
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=1"));
+  CHECK(strcmp(aa::connection_text("auto"), "USB") == 0);
+  CHECK(chosen.set("connection", "wifi-direct"));
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=0"));
+  CHECK(chosen.set("connection", "auto"));
+  CHECK(setenv("NBT_WIFI_PHONE_COUNT", "2", 1) == 0);
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=0"));
+  CHECK(chosen.set("connection", "usb"));
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=1"));
+  CHECK(chosen.set("connection", "auto"));
+  CHECK(setenv("NBT_WIFI_PHONE_COUNT", "invalid", 1) == 0);
+  CHECK(aa::daemon_settings(chosen, &s));
+  CHECK(has_env(s, "NBT_USB=0"));
+  CHECK(unsetenv("NBT_WIFI_PHONE_COUNT") == 0);
   CHECK(strcmp(aa::connection_text("usb"), "USB") == 0);
   CHECK(strcmp(aa::connection_text("wifi-hotspot"), "Wi-Fi hotspot (CarPlay)") == 0);
   CHECK(strcmp(aa::connection_text(NULL), "Wi-Fi Direct") == 0);

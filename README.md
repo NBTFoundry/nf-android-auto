@@ -174,3 +174,13 @@ carries its Required Notice:
 Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 
 See [legal/README.md](legal/README.md) for all notices.
+
+### Automatic connection
+
+Connection defaults to `auto`: USB when App Manager has no Wi-Fi phone pairings,
+Wi-Fi Direct otherwise. The count is read when Android Auto starts; restart it
+after adding or forgetting a pairing. On Managers before 0.30.0, or if the count
+cannot be read, Automatic keeps the historical Wi-Fi Direct default. Explicit
+`wifi-direct`, `wifi-hotspot` and `usb` choices are preserved on updates and never
+changed by pairing another phone. Manager's listeners remain independent of this
+application setting. Release Manager USB before starting wired Android Auto.

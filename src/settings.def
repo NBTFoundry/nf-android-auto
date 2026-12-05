@@ -15,12 +15,11 @@
 // A choice's position in `choices` picks its value in `values`.
 
 AA_SETTING(audio, "Audio", "bluetooth", "bluetooth,native", AA_ENV, "NBT_AUDIO_MODE", "bt,browser")
-// How the phone connects, one way at a time: the car's Wi-Fi Direct group by
-// default (up whenever Miracast is coded), the CarPlay hotspot (upstream's
-// default, only cars with the CarPlay licence have it), or USB (beta). Up to
-// 0.2: two settings, "wifi" (direct, carplay) and "usb" (off, on).
-AA_SETTING(connection, "Connection", "wifi-direct", "wifi-direct,wifi-hotspot,usb", AA_ENV,
-           "NBT_ALT_WIFI+NBT_USB", "DIRECT+0,CARPLAY+0,DIRECT+1")
+// Automatic chooses USB with no Manager Wi-Fi phone pairings, Wi-Fi Direct
+// otherwise. Explicit choices stay fixed. The CarPlay hotspot requires the
+// CarPlay licence. Up to 0.2: "wifi" (direct, carplay) and "usb" (off, on).
+AA_SETTING(connection, "Connection", "auto", "auto,wifi-direct,wifi-hotspot,usb", AA_ENV,
+           "NBT_ALT_WIFI+NBT_USB", "DIRECT+0,DIRECT+0,CARPLAY+0,DIRECT+1")
 AA_SETTING(phone_gps, "Use the phone's GPS", "off", "off,on", AA_ENV, "NBT_PHONE_GPS", "0,1")
 // The steering wheel's media keys to the phone: NBT-AAD turns them on by
 // itself with native audio (v1.9.125; off there would lose them), "on" adds

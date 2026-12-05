@@ -41,7 +41,7 @@ Android Auto
 --setting
 audio|Audio|bluetooth|bluetooth,native
 --setting
-connection|Connection|wifi-direct|wifi-direct,wifi-hotspot,usb
+connection|Connection|auto|auto,wifi-direct,wifi-hotspot,usb
 --setting
 phone_gps|Use the phone's GPS|off|off,on
 --setting

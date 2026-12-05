@@ -35,6 +35,7 @@ unsigned setting_rows(const SettingRow** rows);
 /* Each row's value for the chosen choice; the row's default when the setting
  * is missing or not one of its choices. False only for a table that does not
  * fit or does not parse (tests/adapter_test.cpp checks the real one). */
+const char* connection_mode(const char* choice);
 bool daemon_settings(const nbt::app::Settings& chosen, DaemonSettings* out);
 
 /* One more NAME=value entry; false when it does not fit. */
