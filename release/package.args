@@ -27,12 +27,9 @@ BSS_GAP.SGBluetoothGap:35.0:13+18+2e-2f:80000000-80000001+80000007-8000000b,Nuan
 --bridge-tap
 udp:30567@vlan73,tcp:30502@vlan73
 --property
-Project|NBT-AAD
---property
 Licence|PolyForm Noncommercial 1.0.0
 --text
 Android Auto for NBT Manager.
---text=
 --text
 Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD
 --text
