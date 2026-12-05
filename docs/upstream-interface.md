@@ -80,7 +80,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 409 lines in 29 NBT-AAD files.
+v1.9.125: 412 lines in 29 NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |

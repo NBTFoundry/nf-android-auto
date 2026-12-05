@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.22 (NBT Manager 0.28.1 or later). The daemon reaches the car only
+# Bridge 1.22 (NBT Manager 0.28.2 or later). The daemon reaches the car only
 # through the manager (seam S17, docs/upstream-interface.md): an optional
 # capability not granted leaves that part off, never NBT-AAD's own way.
 # Required: `hold` (iDrive held on a blank state while Android Auto is on
