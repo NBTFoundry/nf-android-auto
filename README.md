@@ -85,7 +85,7 @@ microphone, the display composition, SOME/IP cluster links, iDrive DSI
 services, USB accessory mode, Wi-Fi details, Bluetooth links, traffic copies
 and iDrive's favourites bar through the manager) and carries what the phone
 app shows before an install (the NBT-AAD version, its licence and notice), so
-it needs NBT Manager 0.28.0 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
+it needs NBT Manager 0.28.1 or later. The car test is [docs/car-test.md](docs/car-test.md). The adapter refuses to start while
 another install's daemon runs.
 
 ```mermaid
