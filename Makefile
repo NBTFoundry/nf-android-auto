@@ -64,6 +64,7 @@ CLUSTER_AUTO_TEST := $(BUILD_DIR)/cluster-auto-test
 TLS_SEAM_TEST := $(BUILD_DIR)/tls-seam-test
 DSI_BRIDGE_TEST := $(BUILD_DIR)/dsi-bridge-test
 USB_MANAGED_TEST := $(BUILD_DIR)/usb-managed-test
+FAVOURITE_CAPTURE_TEST := $(BUILD_DIR)/favourite-capture-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -179,6 +180,14 @@ $(CONTROLLER_FEED_TEST): tests/controller_feed_test.cpp $(FEED_SRCS) $(AAD_DIR)/
 	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CONTROLLER_FEED -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		-I$(NBT_SDK_ROOT)/include tests/controller_feed_test.cpp $(FEED_SRCS) -ldl -lpthread -o $@
 
+# S24: the favourites strip's LayerManagerControl commands over a fake
+# manager's `capture` channel (the SDK's nbt::app::Capture).
+$(FAVOURITE_CAPTURE_TEST): tests/favourite_capture_test.cpp $(AAD_DIR)/src/favourite_capture.cpp \
+		$(AAD_DIR)/src/favourite_capture.hpp $(NBT_SDK_HOST_LIBS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_FAVOURITE_CAPTURE -I$(AAD_DIR)/src $(NBT_SDK_INC) \
+		tests/favourite_capture_test.cpp $(AAD_DIR)/src/favourite_capture.cpp $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
 AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
 	pcm_ring.cpp audio_route.cpp audio_route_sdk.cpp)
 $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
@@ -190,7 +199,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
-	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST)
+	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST)
 
 test: host check-protocol
 	$(UNIT_TEST)
@@ -205,6 +214,7 @@ test: host check-protocol
 	NBT_TLS_TEST_DATA=$(NBT_SDK_ROOT)/tests/data/tls $(TLS_SEAM_TEST)
 	$(DSI_BRIDGE_TEST)
 	$(USB_MANAGED_TEST)
+	$(FAVOURITE_CAPTURE_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -260,7 +270,7 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 AAD_SRCS := $(filter-out src/audio/a2i_stream.cpp,$(call aad_var,SRCS)) src/most/bridge.cpp src/video_sdk.cpp \
 	src/car/controller_feed.cpp src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp \
 	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp src/car_link_managed.cpp \
-	src/car_profile_sdk.cpp src/audio/audio_route_sdk.cpp
+	src/car_profile_sdk.cpp src/audio/audio_route_sdk.cpp src/favourite_capture.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -289,10 +299,12 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # Screen, no LayerManagerControl (seam S21). NBT_ROUTE_MANAGED: iDrive's route
 # guidance from the manager's car data, no sloginfo (seam S22).
 # NBT_AUDIO_ROUTE_SDK: its audioconn runs through the SDK (seam S23).
+# NBT_FAVOURITE_CAPTURE: its favourites strip from the manager's copies of
+# iDrive's bar, no LayerManagerControl (seam S24, nbt::app::Capture).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
-	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_MANAGER_ONLY \
+	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_MANAGER_ONLY \
 	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 

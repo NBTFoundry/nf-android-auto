@@ -348,9 +348,10 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (accessory && !aa::add_env(&settings, aa::kAccessoryFdVar, "")) {
     return 1;
   }
-  /* NBT Manager's Wi-Fi facts, Bluetooth serial links and traffic copies
-   * (capabilities `wifi`, `spp`, `tap`): the daemon's wireless start and its
-   * captures go through them (seams S18-S20). Without one, that part is off
+  /* NBT Manager's Wi-Fi facts, Bluetooth serial links, traffic copies and
+   * copies of iDrive's favourites bar (capabilities `wifi`, `spp`, `tap`,
+   * `capture`): the daemon's wireless start, its captures and its favourites
+   * strip go through them (seams S18-S20, S24). Without one, that part is off
    * (seam S17). */
   const struct {
     const char *cap, *var;
@@ -358,7 +359,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     const char* what;
   } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi"},
                {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links"},
-               {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies"}};
+               {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies"},
+               {"capture", aa::kCaptureFdVar, aa::kDaemonCaptureFd, "favourites bar"}};
   for (size_t i = 0; i < sizeof(links) / sizeof(links[0]); ++i) {
     int link_fd = -1;
     const char* given = getenv(links[i].var);

@@ -111,8 +111,8 @@ def main():
             accessory_open = True
         except OSError:
             pass
-    links_open = {}  # the manager's Wi-Fi, SPP and tap channels, at the daemon's own descriptors
-    for name in ("NBT_WIFI_FD", "NBT_SPP_FD", "NBT_TAP_FD"):
+    links_open = {}  # the manager's Wi-Fi, SPP, tap and capture channels, at the daemon's own descriptors
+    for name in ("NBT_WIFI_FD", "NBT_SPP_FD", "NBT_TAP_FD", "NBT_CAPTURE_FD"):
         links_open[name] = False
         if os.environ.get(name, "").isdigit():
             try:

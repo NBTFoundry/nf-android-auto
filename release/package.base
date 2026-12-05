@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.21 (NBT Manager 0.27.0 or later). The daemon reaches the car only
+# Bridge 1.22 (NBT Manager 0.27.0 or later). The daemon reaches the car only
 # through the manager (seam S17, docs/upstream-interface.md): an optional
 # capability not granted leaves that part off, never NBT-AAD's own way.
 # Required: `hold` (iDrive held on a blank state while Android Auto is on
@@ -38,18 +38,20 @@
 #   opened by the manager;
 # - `tap` (S20) with this policy: copies of the gesture camera's datagrams
 #   (UDP 30567) and of iDrive's requests to the KOMBI (TCP 30502, the
-#   cluster's track list), both on vlan73.
+#   cluster's track list), both on vlan73;
+# - `capture` (S24) with `panel`: copies of iDrive's favourites bar and the
+#   strip's surface shown or hidden, for the favourites strip.
 # tools/check_protocol.py finds the services, names and ids.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.21
+1.22
 --bridge-uses
 hold,net
 --bridge-optional
-status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap,capture
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1,navigation.guidanceStatus
 --bridge-net

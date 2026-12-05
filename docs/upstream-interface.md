@@ -80,7 +80,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 382 lines in 28 NBT-AAD files.
+v1.9.125: 409 lines in 29 NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -106,6 +106,7 @@ v1.9.125: 382 lines in 28 NBT-AAD files.
 | S21 | `nbtfoundry-v1.9.125`, `src/car_profile_sdk.{hpp,cpp}`; hooks in `car_config.hpp` | Built with `NBT_CAR_PROFILE_SDK`, the vehicle profile (coding, make, model, logo, screen) comes from the SDK's `read_car_profile()` and the panel size from QNX Screen's display: no reads of `carplay.ini` of its own, no `LayerManagerControl get screen 0`. Tested in the SDK (`tests/car_link_test.cpp`) |
 | S22 | `nbtfoundry-v1.9.125`, `src/route_managed.hpp`; hooks in `cluster/nav_core.cpp`, `main.cpp` | Built with `NBT_ROUTE_MANAGED`, whether iDrive guides a route comes from NBT Manager's car data (`navigation.guidanceStatus`, through the adapter: `route <n>` on the control port, `/dev/shmem/nbt-aad-route` at start) instead of the `sloginfo` watch; its values are logged. Host-tested by `tests/adapter_test.cpp` |
 | S23 | `nbtfoundry-v1.9.125`, `src/audio/audio_route_sdk.{hpp,cpp}`; hooks in `audio/audio_route.cpp` | Built with `NBT_AUDIO_ROUTE_SDK`, the audio connections' `audioconn` runs go through the SDK's `nbt::app::AudioRoute` (no shell, no `LD_PRELOAD`, 5 s at most); the route's jobs, retries and cancellation are unchanged, `NBT_AUDIOCONN_SUFFIX` is ignored. Host-tested by `tests/audio_seams_test.cpp` |
+| S24 | `nbtfoundry-v1.9.125`, `src/favourite_capture.{hpp,cpp}`; hooks in `tools/favourite_overlay.cpp` | Built with `NBT_FAVOURITE_CAPTURE` and given `NBT_CAPTURE_FD` (capability `capture`, bridge 1.22, with `panel`), the favourites strip's copies of iDrive's bar (surface 256's top band) and its own surface's visibility come from NBT Manager (`nbt::app::Capture`), the panel size from QNX Screen (S21): no LayerManagerControl, no probe-v3 composition. With S17 the daemon holds no LayerManagerControl path at all. Host-tested by `tests/favourite_capture_test.cpp` (the commands over a fake manager) and `tests/test_adapter.py` (the descriptor reaches the daemon) |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -167,9 +168,10 @@ requests the adapter already writes: `hold` the pill over the picture with
 iDrive's surface 256 hidden, `peek` the strip over both with 256 behind it,
 `release` 256 alone. Not granted (other surfaces), `NBT_PANEL=`, and
 nothing places them (seam S17). The panel size comes from QNX Screen (seam
-S21); the CarPlay check and the `NBT_DIAG` dump are not built. Still the
-daemon's own: the favourites strip's visibility and its capture of 256
-(`LayerManagerControl dump`).
+S21); the CarPlay check and the `NBT_DIAG` dump are not built. The
+favourites strip takes its copies of iDrive's bar and shows or hides its
+surface through `capture` (bridge 1.22, descriptor 12, `NBT_CAPTURE_FD`;
+seam S24): not granted, no strip.
 
 ## SOME/IP: through the manager
 

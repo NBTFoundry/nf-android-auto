@@ -112,6 +112,12 @@ const char kTapFdVar[] = "NBT_TAP_FD";    // upstream: milestone-7/src/car_link_
 const int kDaemonWifiFd = 9;
 const int kDaemonSppFd = 10;
 const int kDaemonTapFd = 11;
+// NBT Manager's copies of iDrive's favourites bar and the strip's surface shown
+// or hidden (capability `capture`, bridge 1.22, with `panel`), handed on to the
+// daemon as its descriptor 12: its favourites strip runs no LayerManagerControl
+// (seam S24).
+const char kCaptureFdVar[] = "NBT_CAPTURE_FD";  // upstream: milestone-7/src/favourite_capture.cpp
+const int kDaemonCaptureFd = 12;
 // The cluster driver, always worked out by the daemon from the car's MOST
 // registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
 // (seam S13).
