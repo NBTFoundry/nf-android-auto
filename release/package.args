@@ -15,7 +15,7 @@ hold,net
 --bridge-optional
 status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap
 --bridge-cds
-driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
+driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1,navigation.guidanceStatus
 --bridge-net
 tcp:5277@uap0+wfd0
 --bridge-most

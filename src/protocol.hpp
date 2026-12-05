@@ -78,7 +78,8 @@ const char kMostFdVar[] = "NBT_MOST_FD";  // upstream: milestone-7/src/most/brid
 // (capabilities `controller` and `hold`, bridge 1.15), handed on to the daemon
 // as its descriptor 7: read on its MOST thread
 // instead of the controller's MOST messages (seam S8).
-const char kControllerFdVar[] = "NBT_CONTROLLER_FD";  // upstream: milestone-7/src/car/controller_feed.cpp
+const char kControllerFdVar[] =
+    "NBT_CONTROLLER_FD";  // upstream: milestone-7/src/car/controller_feed.cpp
 const int kDaemonControllerFd = 7;
 // NBT Manager's microphone while Android Auto is on screen (capability `mic`,
 // bridge 1.16), handed on to the daemon as its descriptor 5: it asks for it
@@ -114,17 +115,17 @@ const int kDaemonTapFd = 11;
 // The cluster driver, always worked out by the daemon from the car's MOST
 // registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
 // (seam S13).
-const char kClusterVar[] = "NBT_CLUSTER";      // upstream: milestone-7/src/nbt_env.hpp
-const char kClusterAuto[] = "auto";            // upstream: milestone-7/src/cluster/cluster_auto.cpp
+const char kClusterVar[] = "NBT_CLUSTER";  // upstream: milestone-7/src/nbt_env.hpp
+const char kClusterAuto[] = "auto";        // upstream: milestone-7/src/cluster/cluster_auto.cpp
 // The panel composed by NBT Manager (capabilities `hold` and `panel`, bridge
 // 1.17): the surfaces granted, passed on when they are the daemon's own (its
 // picture, volume pill and favourites strip), with the picture's surface; it
 // then runs no LayerManagerControl for them (seam S11).
-const char kPanelVar[] = "NBT_PANEL";  // upstream: milestone-7/src/panel_managed.hpp
+const char kPanelVar[] = "NBT_PANEL";           // upstream: milestone-7/src/panel_managed.hpp
 const char kAaSurfaceVar[] = "NBT_AA_SURFACE";  // upstream: milestone-7/src/video_manager.cpp
-const unsigned kPanelPicture = 1282;  // upstream: milestone-7/src/video_manager.cpp
-const unsigned kPanelOverlay = 1281;  // upstream: milestone-7/src/volume_osd.hpp
-const unsigned kPanelBar = 1283;      // upstream: milestone-7/src/favourite_composition.hpp
+const unsigned kPanelPicture = 1282;            // upstream: milestone-7/src/video_manager.cpp
+const unsigned kPanelOverlay = 1281;            // upstream: milestone-7/src/volume_osd.hpp
+const unsigned kPanelBar = 1283;  // upstream: milestone-7/src/favourite_composition.hpp
 // The touch screen through NBT Manager (capabilities `hold` and `touch`): the
 // port the daemon's touch forwarder binds, here a loopback one the adapter
 // relays the manager's frames to (src/touch_relay.cpp), and "0" so that it
@@ -146,10 +147,13 @@ const char kWordDayNight[] = "daynight ";    // upstream: milestone-7/src/main.c
 const char kWordDriveMode[] = "drivemode ";  // upstream: milestone-7/src/main.cpp
 const char kWordDsc[] = "dsc ";              // upstream: milestone-7/src/main.cpp
 const char kWordCamera[] = "camera ";        // upstream: milestone-7/src/main.cpp
+// iDrive's own route guidance, for the cluster's yield (seam S22: not the plugin's).
+const char kWordRoute[] = "route ";  // upstream: milestone-7/src/route_managed.hpp
 // The last gear, park-assist and day/night words, read by a daemon at start.
 const char kGearFile[] = "nbt-aad-gear";          // upstream: milestone-7/src/main.cpp
 const char kPdcFile[] = "nbt-aad-pdc";            // upstream: milestone-7/src/main.cpp
 const char kDayNightFile[] = "nbt-aad-daynight";  // upstream: milestone-7/src/main.cpp
+const char kRouteFile[] = "nbt-aad-route";        // upstream: milestone-7/src/route_managed.hpp
 // The iDrive car data the plugin read (CDS names); release/package.base signs
 // the same list as the package's `bridge-cds`.
 // clang-format off
@@ -162,6 +166,8 @@ const char kCdsDsc[] = "driving.DSCActive";                // upstream: mileston
 const char kCdsContext[] = "hmi.graphicalContext";         // upstream: milestone-7/rhmiapp/nbt_aad_app.cpp
 const char kCdsCall0[] = "communication.callStatus0";      // upstream: milestone-7/rhmiapp/nbt_aad_app.cpp
 const char kCdsCall1[] = "communication.callStatus1";      // upstream: milestone-7/rhmiapp/nbt_aad_app.cpp
+// Not the plugin's: iDrive's own route guidance (seam S22), instead of the daemon's sloginfo watch.
+const char kCdsGuidance[] = "navigation.guidanceStatus";
 // clang-format on
 
 }  // namespace aa

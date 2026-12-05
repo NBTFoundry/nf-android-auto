@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// Seams S9 and S10 on a host: NBT-AAD's voice prompts through NBT Manager's mixer (SpeechMix, a
+// Seams S9, S10 and S23 on a host: NBT-AAD's voice prompts through NBT Manager's mixer (SpeechMix, a
 // fake mixer on a loopback port standing for NBT_AUDIO_MIXER) and its microphone from the manager
 // (MicUplink built with NBT_MIC_FEED, a socket pair standing for NBT_MIC_FD; the car's A2I library
-// is a stub that counts calls and opens nothing). (This file is ours; it links NBT-AAD's PolyForm
+// is a stub that counts calls and opens nothing), and its audioconn runs through the SDK (AudioRoute
+// built with NBT_AUDIO_ROUTE_SDK, a script standing for audioconn). (This file is ours; it links NBT-AAD's PolyForm
 // NC sources only in this test program.)
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -12,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -19,6 +21,8 @@
 #include <vector>
 
 #include "a2i_client.h"
+#include "audio/audio_route.hpp"
+#include "audio/audio_route_sdk.hpp"
 #include "audio/focus_volume_quiet.hpp"
 #include "audio/mic_feed.hpp"
 #include "audio/mic_uplink.hpp"
@@ -411,11 +415,74 @@ void test_microphone_from_the_manager() {
   printf("ok - the microphone from the manager\n");
 }
 
+int g_granted = 0;
+int g_removed = -1;
+
+void granted(void*) { __sync_fetch_and_add(&g_granted, 1); }
+void removed(void*, bool ran) { g_removed = ran ? 1 : 0; }
+
+// What the fake audioconn was asked, one line per run.
+std::string calls(const char* log) {
+  std::string text;
+  FILE* f = fopen(log, "r");
+  if (!f) return text;
+  char line[256];
+  while (fgets(line, sizeof(line), f)) text += line;
+  fclose(f);
+  return text;
+}
+
+void test_audioconn_through_the_sdk() {
+  std::string path;
+  char op = 0;
+  unsigned args[2] = {0, 0};
+  int count = -1;
+  CHECK(nbt::audiosdk::parse("/opt/mm/bin/audioconn -b 0x3a 0x1 2>&1", path, op, args, count));
+  CHECK(path == "/opt/mm/bin/audioconn" && op == 'b' && count == 2 && args[0] == 0x3a && args[1] == 1);
+  CHECK(nbt::audiosdk::parse("/x/audioconn -l 2>&1", path, op, args, count) && op == 'l' && count == 0);
+  CHECK(!nbt::audiosdk::parse("/x/audioconn -b 0x3a", path, op, args, count));         // no 2>&1
+  CHECK(!nbt::audiosdk::parse("/x/audioconn -b 0x3a -q 2>&1", path, op, args, count));  // a suffix
+  CHECK(!nbt::audiosdk::parse("/x/audioconn -b 0x1 0x2 0x3 2>&1", path, op, args, count));
+
+  char dir[] = "/tmp/aa-route-XXXXXX";
+  CHECK(mkdtemp(dir) != NULL);
+  const std::string script = std::string(dir) + "/audioconn";
+  const std::string log = std::string(dir) + "/calls";
+  FILE* f = fopen(script.c_str(), "w");
+  CHECK(f != NULL);
+  fprintf(f, "#!/bin/sh\necho \"$* ld=$LD_PRELOAD\" >> '%s'\necho \"row $1\"\nexit 0\n", log.c_str());
+  fclose(f);
+  CHECK(chmod(script.c_str(), 0700) == 0);
+  setenv("NBT_AUDIOCONN", script.c_str(), 1);
+  setenv("NBT_AUDIOCONN_SUFFIX", " -q", 1);
+  setenv("LD_PRELOAD", "libfake.so", 1);
+  nbt::AudioRoute route;
+  CHECK(route.configure());
+  unsetenv("LD_PRELOAD");
+  CHECK(route.buildFocus(0x3a, 0x1, granted, NULL, 0, false));
+  CHECK(wait_for([] { return g_granted == 1; }, 3000));
+  CHECK(route.removeFocus(0x3a, 0x1, removed, NULL));
+  CHECK(wait_for([] { return g_removed >= 0; }, 3000));
+  CHECK(g_removed == 1);
+  CHECK(route.listConnections("test", 0));
+  CHECK(wait_for([&] { return calls(log.c_str()).find("-l ld=") != std::string::npos; }, 3000));
+  // No shell, no suffix, no LD_PRELOAD in the child.
+  CHECK(calls(log.c_str()) == "-b 0x3a 0x1 ld=\n-r 0x3a 0x1 ld=\n-l ld=\n");
+  unsetenv("NBT_AUDIOCONN");
+  unsetenv("NBT_AUDIOCONN_SUFFIX");
+  usleep(100000);  // the list's worker logs and ends
+  unlink(log.c_str());
+  unlink(script.c_str());
+  rmdir(dir);
+  printf("ok - audioconn through the SDK\n");
+}
+
 }  // namespace
 
 int main() {
   test_prompts_through_the_mixer();
   test_microphone_from_the_manager();
+  test_audioconn_through_the_sdk();
   printf("audio seams tests passed\n");
   return 0;
 }

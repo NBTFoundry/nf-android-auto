@@ -334,6 +334,18 @@ void test_bridge_words() {
   CHECK(word_is(b, B::kCall1, "{\"callStatus\":{\"id\":1,\"state\":0}}", 0, "") &&
         !b.call_active());
   CHECK(word_is(b, B::kCall1, "{\"callStatus\":{\"id\":1,\"state\":3}}", 0, "") && b.call_active());
+  /* iDrive's route guidance (seam S22), kept for a daemon that starts later. */
+  CHECK(word_is(b, B::kGuidance, "{\"guidanceStatus\":1}", 0, "route 1"));
+  CHECK(word_is(b, B::kGuidance, "{\"guidanceStatus\":1}", 0, ""));
+  CHECK(word_is(b, B::kGuidance, "{\"guidanceStatus\":0}", 0, "route 0"));
+  CHECK(word_is(b, B::kGuidance, "{}", 0, ""));
+  char route[96];
+  snprintf(route, sizeof(route), "%s/nbt-aad-route", dir);
+  FILE* rf = fopen(route, "r");
+  char saved[16] = "";
+  CHECK(rf && fgets(saved, sizeof(saved), rf) && strcmp(saved, "route 0\n") == 0);
+  if (rf) fclose(rf);
+  unlink(route);
   unlink(path);
   snprintf(path, sizeof(path), "%s/nbt-aad-pdc", dir);
   unlink(path);

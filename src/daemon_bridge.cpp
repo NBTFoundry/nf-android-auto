@@ -37,9 +37,9 @@ const int kInvalidDsc = 15;
 const int kOverlayBackHeld = 2;
 const int kOverlayKnob = 5;
 
-const char* const kNames[DaemonBridge::kFields] = {kCdsGear,    kCdsPdc,      kCdsDayNight,
-                                                   kCdsMode,    kCdsMode35up, kCdsDsc,
-                                                   kCdsContext, kCdsCall0,    kCdsCall1};
+const char* const kNames[DaemonBridge::kFields] = {
+    kCdsGear, kCdsPdc,     kCdsDayNight, kCdsMode,  kCdsMode35up,
+    kCdsDsc,  kCdsContext, kCdsCall0,    kCdsCall1, kCdsGuidance};
 
 /* The first integer in a value (a bare number or one JSON field), else -1. */
 int first_int(const char* value) {
@@ -178,6 +178,15 @@ const char* DaemonBridge::word_for(unsigned field, const char* value, uint64_t n
     case kCall1:
       call_[field - kCall0] = nbt::cdsCallActive(value);
       break;
+    case kGuidance: {
+      v = nbt::cdsIntField(value, "guidanceStatus", -1);
+      if (v < 0) v = first_int(value);
+      if (v < 0 || v == last) break;
+      last = v;
+      snprintf(word_, sizeof(word_), "%s%d", kWordRoute, v);
+      save_start_value(kRouteFile, word_);
+      break;
+    }
     default:
       break;
   }

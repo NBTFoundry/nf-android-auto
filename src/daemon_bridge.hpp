@@ -26,10 +26,23 @@ class Daemon;
  *    wait for how the daemon ends it;
  *  - car data (`car-data`): gear, park assist, day/night, driving mode, DSC
  *    and iDrive's camera views as the daemon's words, as the plugin sent them;
- *    calls for the rules above. */
+ *    calls for the rules above; iDrive's route guidance as "route <n>" (the
+ *    cluster's yield, seam S22). */
 class DaemonBridge {
  public:
-  enum Field { kGear, kPdc, kDayNight, kMode, kMode35up, kDsc, kContext, kCall0, kCall1, kFields };
+  enum Field {
+    kGear,
+    kPdc,
+    kDayNight,
+    kMode,
+    kMode35up,
+    kDsc,
+    kContext,
+    kCall0,
+    kCall1,
+    kGuidance,
+    kFields
+  };
   /* The declared names, in Field order (src/protocol.hpp). */
   static const char* car_name(unsigned field);
 

@@ -180,11 +180,12 @@ $(CONTROLLER_FEED_TEST): tests/controller_feed_test.cpp $(FEED_SRCS) $(AAD_DIR)/
 		-I$(NBT_SDK_ROOT)/include tests/controller_feed_test.cpp $(FEED_SRCS) -ldl -lpthread -o $@
 
 AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
-	pcm_ring.cpp)
+	pcm_ring.cpp audio_route.cpp audio_route_sdk.cpp)
 $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
-		$(AAD_DIR)/src/audio/mic_feed.hpp $(AAD_DIR)/src/audio/mic_uplink.hpp $(NBT_SDK_HOST_LIBS)
+		$(AAD_DIR)/src/audio/mic_feed.hpp $(AAD_DIR)/src/audio/mic_uplink.hpp $(AAD_DIR)/src/audio/audio_route_sdk.hpp \
+		$(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SPEECH_MIX -DNBT_MIC_FEED -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_AUDIO_ROUTE_SDK -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
@@ -258,7 +259,8 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 # NBT_MANAGER_ONLY (seam S17): src/audio/a2i_off.cpp in place of its A2I streams.
 AAD_SRCS := $(filter-out src/audio/a2i_stream.cpp,$(call aad_var,SRCS)) src/most/bridge.cpp src/video_sdk.cpp \
 	src/car/controller_feed.cpp src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp \
-	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp src/car_link_managed.cpp
+	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp src/car_link_managed.cpp \
+	src/car_profile_sdk.cpp src/audio/audio_route_sdk.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -283,10 +285,14 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # nbt::app::Accessory). NBT_CAR_LINK_MANAGED: the wireless start's Wi-Fi
 # facts and Bluetooth serial links, and the gesture camera's and the KOMBI's
 # packet copies through the manager (seams S18-S20: nbt::app::Wifi, Spp, Tap).
+# NBT_CAR_PROFILE_SDK: carplay.ini through the SDK, the panel size from QNX
+# Screen, no LayerManagerControl (seam S21). NBT_ROUTE_MANAGED: iDrive's route
+# guidance from the manager's car data, no sloginfo (seam S22).
+# NBT_AUDIO_ROUTE_SDK: its audioconn runs through the SDK (seam S23).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
-	-DNBT_MANAGER_ONLY \
+	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_MANAGER_ONLY \
 	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 
