@@ -2,7 +2,7 @@
 # release/package.args from it and src/settings.def (a --setting line per row);
 # `make test` fails when that file is out of date.
 #
-# Bridge 1.19 (NBT Manager 0.24.0 or later). The daemon reaches the car only
+# Bridge 1.21 (NBT Manager 0.27.0 or later). The daemon reaches the car only
 # through the manager (seam S17, docs/upstream-interface.md): an optional
 # capability not granted leaves that part off, never NBT-AAD's own way.
 # Required: `hold` (iDrive held on a blank state while Android Auto is on
@@ -31,18 +31,25 @@
 # - `dsi` (S15) with this policy: Bluetooth GAP (the device and service
 #   lists, the SPP record Android Auto's wireless start needs, the phone's
 #   link requests) and the speech scenario (add, remove);
-# - `accessory` (S16): phones on USB, switched and carried by the manager.
+# - `accessory` (S16): phones on USB, switched and carried by the manager;
+# - `wifi` (S18): the network a phone is told (the CarPlay hotspot or the
+#   Wi-Fi Direct group) and the head unit's address on it;
+# - `spp` (S19): the Bluetooth serial link of Android Auto's wireless start,
+#   opened by the manager;
+# - `tap` (S20) with this policy: copies of the gesture camera's datagrams
+#   (UDP 30567) and of iDrive's requests to the KOMBI (TCP 30502, the
+#   cluster's track list), both on vlan73.
 # tools/check_protocol.py finds the services, names and ids.
 --app
 android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.19
+1.21
 --bridge-uses
 hold,net
 --bridge-optional
-status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
@@ -55,6 +62,8 @@ kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b
 BSS_GAP.SGBluetoothGap:35.0:13+18+2e-2f:80000000-80000001+80000007-8000000b,Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio:1.0:3-4:-
 # What the phone app shows before an install (NBT Manager's PROTOCOL.md,
 # "Package information"); tools/package_args.py adds the NBT-AAD version.
+--bridge-tap
+udp:30567@vlan73,tcp:30502@vlan73
 --property
 Project|NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 --property

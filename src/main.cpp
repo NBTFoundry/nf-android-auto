@@ -348,6 +348,30 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   } else if (accessory && !aa::add_env(&settings, aa::kAccessoryFdVar, "")) {
     return 1;
   }
+  /* NBT Manager's Wi-Fi facts, Bluetooth serial links and traffic copies
+   * (capabilities `wifi`, `spp`, `tap`): the daemon's wireless start and its
+   * captures go through them (seams S18-S20). Without one, that part is off
+   * (seam S17). */
+  const struct {
+    const char *cap, *var;
+    int fd;
+    const char* what;
+  } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi"},
+               {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links"},
+               {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies"}};
+  for (size_t i = 0; i < sizeof(links) / sizeof(links[0]); ++i) {
+    int link_fd = -1;
+    const char* given = getenv(links[i].var);
+    if (lc.has_cap(links[i].cap) && given && nbt::app::parse_int_range(given, 3, 1023, &link_fd)) {
+      char fd[4];
+      snprintf(fd, sizeof(fd), "%d", links[i].fd);
+      if (!aa::add_env(&settings, links[i].var, fd)) return 1;
+      daemon.pass_fd(links[i].fd, link_fd);
+      log_info("%s: through the manager (daemon fd %d)", links[i].what, links[i].fd);
+    } else if (given && !aa::add_env(&settings, links[i].var, "")) {
+      return 1;
+    }
+  }
   /* NBT Manager composes the panel (capabilities `hold` and `panel`): granted
    * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
    * S11). Otherwise (another application has them) nothing places them

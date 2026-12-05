@@ -258,7 +258,7 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 # NBT_MANAGER_ONLY (seam S17): src/audio/a2i_off.cpp in place of its A2I streams.
 AAD_SRCS := $(filter-out src/audio/a2i_stream.cpp,$(call aad_var,SRCS)) src/most/bridge.cpp src/video_sdk.cpp \
 	src/car/controller_feed.cpp src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp \
-	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp
+	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp src/car_link_managed.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -280,10 +280,13 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # NBT_DSI_BRIDGE: its DSI clients (Bluetooth, the speech scenario) held by the
 # manager when granted (seam S15, the SDK's nbt::app::Dsi). NBT_USB_MANAGED:
 # phones on USB through the manager when granted (seam S16, the SDK's
-# nbt::app::Accessory).
+# nbt::app::Accessory). NBT_CAR_LINK_MANAGED: the wireless start's Wi-Fi
+# facts and Bluetooth serial links, and the gesture camera's and the KOMBI's
+# packet copies through the manager (seams S18-S20: nbt::app::Wifi, Spp, Tap).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
-	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_MANAGER_ONLY \
+	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
+	-DNBT_MANAGER_ONLY \
 	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 

@@ -111,6 +111,15 @@ def main():
             accessory_open = True
         except OSError:
             pass
+    links_open = {}  # the manager's Wi-Fi, SPP and tap channels, at the daemon's own descriptors
+    for name in ("NBT_WIFI_FD", "NBT_SPP_FD", "NBT_TAP_FD"):
+        links_open[name] = False
+        if os.environ.get(name, "").isdigit():
+            try:
+                os.fstat(int(os.environ[name]))
+                links_open[name] = True
+            except OSError:
+                pass
     if most_open:  # the manager's MOST socket: a datagram the test reads on its end
         with socket.socket(fileno=os.dup(most_fd)) as most:
             most.send(b"fake most")
@@ -121,7 +130,7 @@ def main():
         touch.setblocking(False)
     log(event="start", pid=os.getpid(), argv0=sys.argv[0], files=files, most_fd_open=most_open,
         controller_fd_open=controller_open, mic_fd_open=mic_open, someip_fd_open=someip_open,
-        accessory_fd_open=accessory_open,
+        accessory_fd_open=accessory_open, links_open=links_open,
         env={k: v for k, v in os.environ.items() if k.startswith(("NBT_", "LD_"))})
     daemon_log("[Main] fake daemon started, pid %d" % os.getpid(), fresh=True)
     state = "connected" if MODE == "connected" else "idle"

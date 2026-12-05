@@ -514,6 +514,48 @@ class AdapterTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.finish(proc)[0], 0)
 
+    def test_wifi_spp_and_tap_from_the_manager_reach_the_daemon(self):
+        """Granted `wifi`, `spp` and `tap`, the daemon gets the manager's
+        channels as its descriptors 9, 10 and 11 (seams S18-S20). Not
+        granted, each variable is emptied: that part stays off."""
+        names = ("NBT_WIFI_FD", "NBT_SPP_FD", "NBT_TAP_FD")
+        fds, extra = [], {"NBT_BRIDGE": "1.21", "NBT_BRIDGE_CAPS": "status,wifi,spp,tap"}
+        for name in names:
+            ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+            self.addCleanup(ours.close)
+            fd = next(n for n in range(12, 64) if not fd_open(n))
+            os.dup2(theirs.fileno(), fd)
+            theirs.close()
+            self.track(fd)
+            fds.append(fd)
+            extra[name] = str(fd)
+        proc, ready_r = self.launch(mode="connected", extra_fds=tuple(fds), extra_env=extra)
+        for fd in fds:
+            os.close(fd)
+            self.fds.remove(fd)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[0]
+        for name, daemon_fd in zip(names, ("9", "10", "11")):
+            self.assertEqual(start["env"][name], daemon_fd)
+            self.assertTrue(start["links_open"][name])
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Wi-Fi: through the manager (daemon fd 9)", out)
+        self.assertIn("Bluetooth serial links: through the manager (daemon fd 10)", out)
+        self.assertIn("traffic copies: through the manager (daemon fd 11)", out)
+
+        proc, ready_r = self.launch(mode="connected", extra_env={
+            "NBT_BRIDGE": "1.21", "NBT_BRIDGE_CAPS": "status", "NBT_WIFI_FD": "17", "NBT_SPP_FD": "18",
+            "NBT_TAP_FD": "19"})
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        start = self.records("start")[-1]
+        for name in names:
+            self.assertEqual(start["env"][name], "")
+            self.assertFalse(start["links_open"][name])
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.finish(proc)[0], 0)
+
     def test_usb_from_the_manager_reaches_the_daemon(self):
         """Granted `accessory`, the daemon gets the manager's USB channel as
         its descriptor 8 (NBT_ACCESSORY_FD=8): phones on USB go through it
@@ -805,15 +847,17 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("phone page off", out)
 
-    def test_package_declares_bridge_119_and_its_page(self):
+    def test_package_declares_bridge_121_and_its_page(self):
         root = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(root, "release", "package.args")) as f:
             lines = f.read().split("\n")
-        self.assertEqual(lines[lines.index("--bridge") + 1], "1.19")  # dsi
+        self.assertEqual(lines[lines.index("--bridge") + 1], "1.21")  # wifi, spp, tap
         # Only through the manager (seam S17): its hold and its port required.
         self.assertEqual(lines[lines.index("--bridge-uses") + 1], "hold,net")
         self.assertEqual(lines[lines.index("--bridge-optional") + 1],
-                         "status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory")
+                         "status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap")
+        # Tap: the gesture camera (UDP) and iDrive's requests to the KOMBI (TCP), on vlan73 only.
+        self.assertEqual(lines[lines.index("--bridge-tap") + 1], "udp:30567@vlan73,tcp:30502@vlan73")
         # DSI: Bluetooth GAP and the hands-free audio service only.
         self.assertEqual([r.split(":")[0] for r in lines[lines.index("--bridge-dsi") + 1].split(",")],
                          ["BSS_GAP.SGBluetoothGap", "Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio"])

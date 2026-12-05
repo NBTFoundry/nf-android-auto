@@ -80,7 +80,7 @@ an include, a friend declaration, a call under `#ifdef NBT_<SEAM>` or a
 leading `managed() ? ... :` in a one-line function. Its tests live here
 (`tests/`), not in NBT-AAD's test folder, and our Makefile builds the new
 files (`AAD_SRCS`), so NBT-AAD's own Makefile and tests stay untouched. At
-v1.9.125: 290 lines in 23 NBT-AAD files.
+v1.9.125: 337 lines in 25 NBT-AAD files.
 
 | Seam | State | What |
 | --- | --- | --- |
@@ -100,6 +100,9 @@ v1.9.125: 290 lines in 23 NBT-AAD files.
 | S15 | `nbtfoundry-v1.9.125`, `src/dsi_bridge.{hpp,cpp}`; hooks in `dsi_client.{hpp,cpp}` | Built with `NBT_DSI_BRIDGE` and given `NBT_DSI_FD` (capability `dsi`, bridge 1.19), the daemon's DSI clients (Bluetooth GAP, the hands-free audio service) are clients NBT Manager opens with the SDK's `nbt::app::Dsi`, under the package's policy: open, requests and notifications go to the manager, attach, detach and data come back. Not granted, `NBT_DSI_FD=`, and the daemon registers with iDrive's DSI itself. Host-tested by `tests/dsi_bridge_test.cpp` |
 | S16 | `nbtfoundry-v1.9.125`, `src/usb_managed.{hpp,cpp}`; hooks in `usb_direct.{hpp,cpp}`, `usb_accessory.cpp` | Built with `NBT_USB_MANAGED` and given `NBT_ACCESSORY_FD` (capability `accessory`, bridge 1.19), `UsbDirect` and its links go through NBT Manager with the SDK's `nbt::app::Accessory`: the manager switches phones with the daemon's identity, keeps iDrive's accessory driver away and carries each accessory's transfers; no `/dev/android*` or `/dev/oap*` node is used. A restarted daemon starts a new session on the same descriptor. Not granted, `NBT_ACCESSORY_FD=`, and the daemon uses io-usb itself. Host-tested by `tests/usb_managed_test.cpp` |
 | S17 | `nbtfoundry-v1.9.125`, `src/nbt_manager_only.hpp`, `src/audio/a2i_off.cpp`; hooks in `main.cpp`, `usb_direct.cpp`, `video_manager.cpp` and the seams S6-S16 | Built with `NBT_MANAGER_ONLY`, each seam's managed path is its only one: a channel the manager did not grant leaves that part off, said once in the log ("NBT Manager did not grant ...: off"), never NBT-AAD's own way to the car. `a2i_off.cpp` replaces `a2i_stream.cpp` (no A2I endpoint of its own); the firewall is the manager's (`NBT_KEEP_PF=1`, `NBT_PF_AUTO=0` forced: never `pfctl -d`); touches only from the adapter's relay; the picture only through the SDK's decoder, which starts the car's mm-renderer when none runs. Built with `-ffunction-sections` and `--gc-sections`, the daemon needs only libsocket, libscreen, libm and libc (`make qnx-check`, `tools/check_needed.py`) |
+| S18 | `nbtfoundry-v1.9.125`, `src/car_link_managed.{hpp,cpp}`, `src/car_link_wifi.hpp`; hooks in `main.cpp`, `alt_wifi.hpp` | Built with `NBT_CAR_LINK_MANAGED` and given `NBT_WIFI_FD` (capability `wifi`, bridge 1.21), the network a phone is told (name, passphrases, BSSID, the head unit's address) and whether an interface has an address come from NBT Manager, read with the SDK's `nbt::app::Wifi`: no CarPlay configs, `WFDPass.conf`, `ifconfig` or `arp`, and no passphrase of the daemon's own on the Wi-Fi Direct group (`--wfd-own`, its watch) |
+| S19 | the same files; hooks in `main.cpp` | Given `NBT_SPP_FD` (capability `spp`), the Bluetooth serial links are listed and opened by NBT Manager (`nbt::app::Spp`), which hands the open link over; the daemon's choice of link (direction, holds, foreign links) is unchanged |
+| S20 | the same files; hooks in `gesture_sniff.cpp`, `cluster/ric_media.cpp` | Given `NBT_TAP_FD` (capability `tap`, policy `udp:30567@vlan73,tcp:30502@vlan73`), the gesture camera's datagrams and iDrive's requests to the KOMBI (the media list) are copies NBT Manager takes (`nbt::app::Tap`): no `/dev/bpf` of the daemon's own. Host-tested by `tests/test_adapter.py` (the three descriptors reach the daemon) |
 | S5 | retired with v1.9.125 | `NBT_BROWSER_A2I` (native audio into an io-amp input through A2I): NBT-AAD has its own since v1.9.124 (`NBT_BROWSER_ENT`), and native audio now goes through the SDK's library instead |
 
 ## MOST: through the manager
@@ -174,9 +177,9 @@ services checked against the pin by `make check-protocol`). Granted, the
 adapter hands the manager's channel to the daemon as its descriptor 4
 (`NBT_SOMEIP_FD=4`): each KOMBI connection is a link the manager opens and
 whose requests it checks (seam S12). Not granted, `NBT_SOMEIP_FD=`, and no
-cluster connection (seam S17). Still the daemon's own: the media
-list's `/dev/bpf` sniff (opt-in `NBT_KOMBI_TRACKS`) and the iDrive-route
-check that reads `sloginfo`.
+cluster connection (seam S17). The media list's copies of iDrive's own
+requests come from the manager's `tap` (seam S20). Still the daemon's own:
+the iDrive-route check that reads `sloginfo`.
 
 ## DSI: through the manager
 
@@ -200,6 +203,17 @@ iDrive's accessory driver, and carries each accessory's bulk pair; the
 daemon's USB reset and its start-up check for a phone left in an earlier
 session go through it too (seam S16). Not granted, `NBT_ACCESSORY_FD=`, and
 no phone on USB (seam S17).
+
+## Wi-Fi, Bluetooth links and traffic copies: through the manager
+
+The package declares `wifi`, `spp` and `tap` optional (bridge 1.21), the tap
+policy `udp:30567@vlan73,tcp:30502@vlan73` (the gesture camera, iDrive's
+requests to the KOMBI). Granted, the adapter hands the channels to the daemon
+as its descriptors 9, 10 and 11 (`NBT_WIFI_FD`, `NBT_SPP_FD`, `NBT_TAP_FD`):
+the phone is told the network the manager reads, the Bluetooth links are
+the ones it opens, the gesture and media-list copies are the ones it takes
+(seams S18-S20). Not granted, the variable is empty and that part is off
+(seam S17): no wireless start, no gestures or KOMBI track list.
 
 ## Bridge 1.6: what the plugin did
 

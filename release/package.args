@@ -9,11 +9,11 @@ android-auto
 --compat
 nbt_6.5_armv7
 --bridge
-1.19
+1.21
 --bridge-uses
 hold,net
 --bridge-optional
-status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap
 --bridge-cds
 driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1
 --bridge-net
@@ -24,6 +24,8 @@ rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52
 kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b
 --bridge-dsi
 BSS_GAP.SGBluetoothGap:35.0:13+18+2e-2f:80000000-80000001+80000007-8000000b,Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio:1.0:3-4:-
+--bridge-tap
+udp:30567@vlan73,tcp:30502@vlan73
 --property
 Project|NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 --property

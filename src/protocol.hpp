@@ -100,6 +100,17 @@ const int kDaemonDsiFd = 3;
 // carries its accessory's bulk pair (seam S16).
 const char kAccessoryFdVar[] = "NBT_ACCESSORY_FD";  // upstream: milestone-7/src/usb_managed.cpp
 const int kDaemonAccessoryFd = 8;
+// NBT Manager's Wi-Fi facts, Bluetooth serial links and traffic copies
+// (capabilities `wifi`, `spp`, `tap`, bridge 1.21), handed on to the daemon as
+// its descriptors 9-11: its wireless start (the network a phone is told, the
+// SPP link) and its captures (the gesture camera, iDrive's requests to the
+// KOMBI) go through them (seams S18-S20).
+const char kWifiFdVar[] = "NBT_WIFI_FD";  // upstream: milestone-7/src/car_link_managed.cpp
+const char kSppFdVar[] = "NBT_SPP_FD";    // upstream: milestone-7/src/car_link_managed.cpp
+const char kTapFdVar[] = "NBT_TAP_FD";    // upstream: milestone-7/src/car_link_managed.cpp
+const int kDaemonWifiFd = 9;
+const int kDaemonSppFd = 10;
+const int kDaemonTapFd = 11;
 // The cluster driver, always worked out by the daemon from the car's MOST
 // registry: the F-series HUD terminal (82/00) or else the KOMBI over SOME/IP
 // (seam S13).
