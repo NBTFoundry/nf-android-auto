@@ -113,23 +113,27 @@ $(ASAN_APP): $(ASAN_ADAPTER) $(HOST_DAEMON)
 $(UNIT_TEST): $(call objs,host,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
+# NBT-AAD's files carry no include lines of ours: the seams' headers come first,
+# from one header of the fork's (docs/upstream-interface.md).
+AAD_SEAMS := -include $(abspath $(AAD_DIR)/src/nbtfoundry_seams.hpp)
+
 $(MOST_BRIDGE_TEST): tests/most_bridge_test.cpp $(AAD_DIR)/src/most/client.cpp $(AAD_DIR)/src/most/bridge.cpp \
 		$(AAD_DIR)/src/dsi_client.cpp $(NBT_SDK_ROOT)/src/readers/most_wire.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -I$(AAD_DIR)/src -I$(AAD_DIR)/include -I$(NBT_SDK_ROOT)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include -I$(NBT_SDK_ROOT)/include \
 		$^ -ldl -lpthread -o $@
 
 $(MANAGED_PATHS_TEST): tests/managed_paths_test.cpp $(AAD_DIR)/src/nbt_paths.hpp $(AAD_DIR)/src/nbt_paths_managed.hpp
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -Wall -I$(AAD_DIR)/src -I$(AAD_DIR)/include $< -o $@
+	$(CXX) -std=gnu++11 -O1 -g -Wall $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include $< -o $@
 
 $(PANEL_MANAGED_TEST): tests/panel_managed_test.cpp $(AAD_DIR)/src/panel_managed.hpp
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $< -o $@
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror $(AAD_SEAMS) -I$(AAD_DIR)/src $< -o $@
 
 $(SOMEIP_LINK_TEST): tests/someip_link_test.cpp $(AAD_DIR)/src/cluster/someip_link.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -I$(AAD_DIR)/src $(NBT_SDK_INC) tests/someip_link_test.cpp \
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror $(AAD_SEAMS) -I$(AAD_DIR)/src $(NBT_SDK_INC) tests/someip_link_test.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 # S14: NBT-AAD's AACryptor on the SDK's TLS client, against an mbedTLS server
@@ -137,7 +141,7 @@ $(SOMEIP_LINK_TEST): tests/someip_link_test.cpp $(AAD_DIR)/src/cluster/someip_li
 $(TLS_SEAM_TEST): tests/tls_seam_test.cpp $(AAD_DIR)/src/aa_cryptor.cpp $(AAD_DIR)/src/aa_cryptor_sdk.cpp \
 		$(NBT_SDK_TLS_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SDK_TLS -I$(AAD_DIR)/src -I$(NBT_SDK_ROOT)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SDK_TLS $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(NBT_SDK_ROOT)/include \
 		-I$(NBT_SDK_ROOT)/third_party/mbedtls/include -I$(NBT_SDK_ROOT)/src/tls \
 		-DMBEDTLS_CONFIG_FILE='"nbt_mbedtls_config.h"' $^ -o $@
 
@@ -146,29 +150,29 @@ $(TLS_SEAM_TEST): tests/tls_seam_test.cpp $(AAD_DIR)/src/aa_cryptor.cpp $(AAD_DI
 $(DSI_BRIDGE_TEST): tests/dsi_bridge_test.cpp $(AAD_DIR)/src/dsi_client.cpp $(AAD_DIR)/src/dsi_bridge.cpp \
 		$(AAD_DIR)/src/dsi_bridge.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_DSI_BRIDGE -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_DSI_BRIDGE $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) \
 		tests/dsi_bridge_test.cpp $(AAD_DIR)/src/dsi_client.cpp $(AAD_DIR)/src/dsi_bridge.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -ldl -o $@
 
 # S16: NBT-AAD's UsbDirect over a fake manager's `accessory` channel (the SDK's
 # nbt::app::Accessory), and without NBT_ACCESSORY_FD.
-$(USB_MANAGED_TEST): tests/usb_managed_test.cpp $(AAD_DIR)/src/usb_direct.cpp $(AAD_DIR)/src/usb_managed.cpp \
+$(USB_MANAGED_TEST): tests/usb_managed_test.cpp tests/usb_direct_host.cpp $(AAD_DIR)/src/usb_managed.cpp \
 		$(AAD_DIR)/src/usb_managed.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_USB_MANAGED -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) \
-		tests/usb_managed_test.cpp $(AAD_DIR)/src/usb_direct.cpp $(AAD_DIR)/src/usb_managed.cpp \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_USB_MANAGED $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) \
+		tests/usb_managed_test.cpp tests/usb_direct_host.cpp $(AAD_DIR)/src/usb_managed.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 $(CLUSTER_AUTO_TEST): tests/cluster_auto_test.cpp $(AAD_DIR)/src/cluster/cluster_auto.cpp $(AAD_DIR)/src/most/client.cpp \
 		$(AAD_DIR)/src/most/bridge.cpp $(AAD_DIR)/src/dsi_client.cpp $(NBT_SDK_ROOT)/src/readers/most_wire.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CLUSTER_AUTO -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CLUSTER_AUTO $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		-I$(NBT_SDK_ROOT)/include $^ -ldl -lpthread -o $@
 
 $(SDK_VIDEO_TEST): tests/sdk_video_test.cpp $(AAD_DIR)/src/video_sdk.cpp $(AAD_DIR)/src/video_sdk.hpp \
 		$(AAD_DIR)/src/nbt_env.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_SDK_VIDEO_HOST_TEST -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_SDK_VIDEO_HOST_TEST $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		$(NBT_SDK_INC) -I$(NBT_SDK_ROOT)/src tests/sdk_video_test.cpp $(AAD_DIR)/src/video_sdk.cpp \
 		$(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
@@ -177,7 +181,7 @@ FEED_SRCS := $(addprefix $(AAD_DIR)/src/,car/controller_feed.cpp car/ccs_input.c
 	controller_wire.cpp controller_input.cpp)
 $(CONTROLLER_FEED_TEST): tests/controller_feed_test.cpp $(FEED_SRCS) $(AAD_DIR)/src/car/controller_feed.hpp
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CONTROLLER_FEED -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_CONTROLLER_FEED $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		-I$(NBT_SDK_ROOT)/include tests/controller_feed_test.cpp $(FEED_SRCS) -ldl -lpthread -o $@
 
 # S24: the favourites strip's LayerManagerControl commands over a fake
@@ -185,7 +189,7 @@ $(CONTROLLER_FEED_TEST): tests/controller_feed_test.cpp $(FEED_SRCS) $(AAD_DIR)/
 $(FAVOURITE_CAPTURE_TEST): tests/favourite_capture_test.cpp $(AAD_DIR)/src/favourite_capture.cpp \
 		$(AAD_DIR)/src/favourite_capture.hpp $(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_FAVOURITE_CAPTURE -I$(AAD_DIR)/src $(NBT_SDK_INC) \
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_FAVOURITE_CAPTURE $(AAD_SEAMS) -I$(AAD_DIR)/src $(NBT_SDK_INC) \
 		tests/favourite_capture_test.cpp $(AAD_DIR)/src/favourite_capture.cpp $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
@@ -194,7 +198,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 		$(AAD_DIR)/src/audio/mic_feed.hpp $(AAD_DIR)/src/audio/mic_uplink.hpp $(AAD_DIR)/src/audio/audio_route_sdk.hpp \
 		$(NBT_SDK_HOST_LIBS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_AUDIO_ROUTE_SDK -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_AUDIO_ROUTE_SDK $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		$(NBT_SDK_INC) tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
@@ -224,7 +228,8 @@ test-asan: $(ASAN_APP)
 
 # NBT-AAD's own host tests, at the pin.
 test-upstream:
-	$(MAKE) -C $(AAD_DIR)/tests check
+	AAD_HOST_CXX="$(CXX)" AAD_SEAMS_HEADER=$(abspath $(AAD_DIR)/src/nbtfoundry_seams.hpp) \
+		$(MAKE) -C $(AAD_DIR)/tests check HOST_CXX=$(abspath tools/aad_host_cxx.sh)
 
 # Every fact src/protocol.hpp and src/settings.def hold about the daemon is
 # still in the pinned sources.
@@ -301,7 +306,7 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # NBT_AUDIO_ROUTE_SDK: its audioconn runs through the SDK (seam S23).
 # NBT_FAVOURITE_CAPTURE: its favourites strip from the manager's copies of
 # iDrive's bar, no LayerManagerControl (seam S24, nbt::app::Capture).
-AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -DNBT_MOST_BRIDGE \
+AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
 	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_MANAGER_ONLY \

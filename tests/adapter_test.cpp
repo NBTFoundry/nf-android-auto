@@ -349,6 +349,9 @@ void test_bridge_words() {
   CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":1023}}", 0,
                 "camera 1023"));
   CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":13}}", 0, "camera 0"));
+  CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":835}}", 0, "camera 835"));
+  CHECK(b.car_view());
+  CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":13}}", 0, "camera 0"));
   CHECK(!b.car_view());
   /* Calls give no word. */
   CHECK(word_is(b, B::kCall1, "{\"callStatus\":{\"id\":1,\"state\":0}}", 0, "") &&

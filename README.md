@@ -17,7 +17,7 @@ and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
 
 NBT-AAD is by nanaisu and its contributors. This repository pins it as a
-submodule from NBTFoundry's fork: NBT-AAD v1.9.125 with twenty changes kept on
+submodule from NBTFoundry's fork: NBT-AAD v1.9.131 with twenty changes kept on
 our fork ([seams S1, S6 to
 S24](docs/upstream-interface.md#seams-changes-kept-on-our-fork-nbtfoundrysupra-idrive6-android-auto)):
 its files under `NBT_DATA_DIR`, its MOST client over NBT Manager's
@@ -91,7 +91,7 @@ another install's daemon runs.
 ```mermaid
 flowchart LR
   MGR["NBT Manager<br/>(host)"] <-->|"bridge: ready · heartbeat<br/>status · show · stop<br/>hold · car data · net · phone page"| AD["adapter<br/>nbt-android-auto"]
-  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket · SOME/IP · DSI · USB"| AAD["NBT-AAD daemon<br/>(v1.9.125 + S1, S6 to S24)"]
+  AD -->|"spawn · settings as NBT_* · flags<br/>MOST socket · SOME/IP · DSI · USB"| AAD["NBT-AAD daemon<br/>(v1.9.131 + S1, S6 to S24)"]
   AD <-->|"UDP 52790: ping · show · quit<br/>car words · hide<br/>/dev/shmem records"| AAD
   AAD -->|"native audio<br/>(nbt-asound.so)<br/>voice prompts"| MIX["NBT Manager's<br/>audio mixer"]
   AAD <-->|"MOST records<br/>(NBT_MOST_FD)<br/>controller states<br/>microphone"| MGR

@@ -28,7 +28,7 @@ const uint64_t kAsideSettleMs = 1200;
  * NBT_AA_CAMERA_CTX (iDrive's camera views). */
 const int kReverseGear = 2;
 const int kPdcActive = 1;
-const int kCameraContexts[] = {692, 1023};
+const int kCameraContexts[] = {692, 1023, 835}; /* 835: Night Vision (NBT-AAD #412) */
 const int kNone = -1000;
 const int kInvalidMode[2] = {15, 63};
 const int kInvalidDsc = 15;
