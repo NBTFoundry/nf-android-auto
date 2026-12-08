@@ -336,7 +336,8 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(self.hold_request()[1], "hold")
         self.assertEqual(self.words("hide"), ["hide"])
         # A call shows in Android Auto: iDrive's call screen is held off at
-        # once, three times; then Android Auto is held again when the call ends.
+        # once, three times; after that NBT Manager brings Android Auto back
+        # once the call ends (its app_return.hpp): the adapter asks nothing.
         self.fake(1)
         self.car("communication.callStatus0", 1, '{"callStatus":{"id":0,"state":1}}')
         time.sleep(0.5)
@@ -350,7 +351,8 @@ class AdapterTest(unittest.TestCase):
         time.sleep(0.5)
         self.assertEqual(self.hold_request()[0], before)
         self.car("communication.callStatus0", 2, '{"callStatus":{"id":0,"state":0}}')
-        self.assertTrue(self.wait_for(lambda: self.hold_request()[0] > before))
+        time.sleep(0.5)
+        self.assertEqual(self.hold_request(), (before, "hold"))
         self.assertEqual(self.words("hide"), ["hide"])
         # BACK down when iDrive left (car 2026-12-03): the adapter waits for
         # how it ends. A short press went to the phone: held again.

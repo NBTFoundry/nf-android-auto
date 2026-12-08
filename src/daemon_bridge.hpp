@@ -21,7 +21,9 @@ class Daemon;
  *    or the knob that went to the phone keeps Android Auto (held again); a
  *    call too, shown in Android Auto as on cars with Android Auto built in:
  *    held again over iDrive's call screen, at most kCallTakeBacks times per
- *    call, then after the call; reverse, park assist and a camera view are
+ *    call; after that, and after reverse, park assist or a camera view, NBT
+ *    Manager brings it back as any application of ours (its app_return.hpp);
+ *    reverse, park assist and a camera view are
  *    the daemon's own, as is a driving-mode or DSC change (held again);
  *    otherwise, when no such car data came within 1.2 s, the car opened a
  *    screen of its own and the daemon gets "hide". With BACK down, the rules
@@ -76,8 +78,7 @@ class DaemonBridge {
   bool hold_;
   int requested_; /* the last request, 0 none */
   uint64_t aside_sequence_;
-  uint64_t aside_ms_; /* an `aside` waiting for the car data that explains it, 0 none */
-  bool rehold_after_call_;
+  uint64_t aside_ms_;        /* an `aside` waiting for the car data that explains it, 0 none */
   unsigned call_take_backs_; /* in this call */
   bool cars_on_;
   nbt::app::CarData cars_;

@@ -27,7 +27,8 @@ const uint64_t kAsideSettleMs = 1200;
 /* A call is shown in Android Auto (its own call card: answer, decline, hang
  * up), as on cars with Android Auto built in and as NBT-AAD keeps it: iDrive's
  * call screen is held off this many times per call; when iDrive keeps
- * opening it, the two do not fight: Android Auto comes back after the call. */
+ * opening it, the two do not fight: NBT Manager brings Android Auto back after
+ * the call. */
 const unsigned kCallTakeBacks = 3;
 /* The daemon's and the plugin's defaults: NBT_GEAR_REVERSE, NBT_PDC_ACTIVE,
  * NBT_AA_CAMERA_CTX (iDrive's camera views). */
@@ -80,7 +81,6 @@ DaemonBridge::DaemonBridge()
       requested_(0),
       aside_sequence_(0),
       aside_ms_(0),
-      rehold_after_call_(false),
       call_take_backs_(0),
       cars_on_(false),
       cars_(),
@@ -266,10 +266,6 @@ void DaemonBridge::poll(Lifecycle& lc, Daemon& daemon, const DaemonState* state,
             : want == Lifecycle::kPeek  ? "iDrive's favourites bar over Android Auto"
                                         : "Android Auto on screen");
   }
-  if (rehold_after_call_ && !call_active()) {
-    rehold_after_call_ = false;
-    if (on_screen_request(requested_)) request(lc, Lifecycle::kHold, "the call ended");
-  }
   uint64_t sequence = 0;
   if (lc.hold_state(&sequence) == 2 && sequence != aside_sequence_) {
     aside_sequence_ = sequence;
@@ -301,10 +297,11 @@ void DaemonBridge::poll(Lifecycle& lc, Daemon& daemon, const DaemonState* state,
       if (call_take_back()) {
         request(lc, Lifecycle::kHold, "a call: shown in Android Auto, iDrive's call screen behind");
       } else {
+        /* NBT Manager brings it back once the call ended, as any application
+         * of ours iDrive interrupted (its nbt/gui/app_return.hpp). */
         log_info(
-            "bridge: iDrive keeps opening its call screen: Android Auto comes back after the "
-            "call");
-        rehold_after_call_ = true;
+            "bridge: iDrive keeps opening its call screen: NBT Manager brings Android Auto back "
+            "after the call");
       }
       break;
     default:
