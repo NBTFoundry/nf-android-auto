@@ -24,6 +24,11 @@ const uint64_t kLateFirstModeMs = 7000; /* a first mode this long after the star
  * before the car data that explains it (dev122: the driving-mode screen, then
  * the mode 0.5 s later): "hide" waits this long for it. */
 const uint64_t kAsideSettleMs = 1200;
+/* A call is shown in Android Auto (its own call card: answer, decline, hang
+ * up), as on cars with Android Auto built in and as NBT-AAD keeps it: iDrive's
+ * call screen is held off this many times per call; when iDrive keeps
+ * opening it, the two do not fight: Android Auto comes back after the call. */
+const unsigned kCallTakeBacks = 3;
 /* The daemon's and the plugin's defaults: NBT_GEAR_REVERSE, NBT_PDC_ACTIVE,
  * NBT_AA_CAMERA_CTX (iDrive's camera views). */
 const int kReverseGear = 2;
@@ -76,6 +81,7 @@ DaemonBridge::DaemonBridge()
       aside_sequence_(0),
       aside_ms_(0),
       rehold_after_call_(false),
+      call_take_backs_(0),
       cars_on_(false),
       cars_(),
       init_ms_(0),
@@ -175,9 +181,12 @@ const char* DaemonBridge::word_for(unsigned field, const char* value, uint64_t n
       break;
     }
     case kCall0:
-    case kCall1:
+    case kCall1: {
+      const bool was = call_active();
       call_[field - kCall0] = nbt::cdsCallActive(value);
+      if (was && !call_active()) call_take_backs_ = 0;
       break;
+    }
     case kGuidance: {
       v = nbt::cdsIntField(value, "guidanceStatus", -1);
       if (v < 0) v = first_int(value);
@@ -207,6 +216,12 @@ char DaemonBridge::aside_action(const DaemonState* state, uint64_t now_ms) const
   if (call_active()) return 'c';
   if (!state || state->overlay <= 0 || state->overlay == kOverlayBackHeld || car_view()) return '-';
   return driver_input(*state, now_ms) ? 'k' : 'h';
+}
+
+bool DaemonBridge::call_take_back() {
+  if (call_take_backs_ >= kCallTakeBacks) return false;
+  ++call_take_backs_;
+  return true;
 }
 
 void DaemonBridge::request(Lifecycle& lc, int word, const char* why) {
@@ -283,10 +298,14 @@ void DaemonBridge::poll(Lifecycle& lc, Daemon& daemon, const DaemonState* state,
               "iDrive left the blank state on a key that went to Android Auto");
       break;
     case 'c':
-      log_info(
-          "bridge: iDrive's call screen during a call: Android Auto stays, held again after the "
-          "call");
-      rehold_after_call_ = true;
+      if (call_take_back()) {
+        request(lc, Lifecycle::kHold, "a call: shown in Android Auto, iDrive's call screen behind");
+      } else {
+        log_info(
+            "bridge: iDrive keeps opening its call screen: Android Auto comes back after the "
+            "call");
+        rehold_after_call_ = true;
+      }
       break;
     default:
       log_info(

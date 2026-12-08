@@ -42,7 +42,7 @@ filter (docs/upstream-interface.md, "Bridge 1.6").
 | B5 | MENU, NAV, MEDIA, COM; BACK short, then held | Each goes to Android Auto's own screen; BACK short is Android Auto's back, held minimizes to iDrive |
 | B6 | Reverse gear, then drive; park assist; the camera button | The camera shows; Android Auto steps aside and comes back by itself |
 | B7 | Drive mode rocker, DSC button | iDrive's display for a few seconds, then Android Auto |
-| B8 | A call (incoming or from Android Auto) | Android Auto stays; after the call the knob still drives it |
+| B8 | A call (incoming or from Android Auto): answer, decline and hang up in Android Auto | The call shows in Android Auto, not iDrive's call screen; after it, touch and the knob still drive Android Auto |
 | B9 | A screen the car opens (a Check Control message) | Android Auto steps aside; the manager's **android-auto** entry brings it back |
 | B10 | Setting **Video decoder** `nbt-aad`, start again; then `sdk` (the default) again | The same picture both times: the whole width, the bottom margin cut, nothing cut on the left or top |
 | B11 | Turn the volume with Android Auto shown; then minimize it (BACK held) and turn it again | The volume pill over Android Auto; iDrive's own bar once minimized, never a black screen in between |

@@ -18,8 +18,10 @@ class Daemon;
  *    Android Auto is on screen, `peek` while iDrive's favourites bar is
  *    previewed over it, released when it leaves. When the manager answers
  *    `aside` (iDrive left the blank state), the plugin's rules decide: a key
- *    or the knob that went to the phone, or a call, keeps Android Auto (held
- *    again, or after the call); reverse, park assist and a camera view are
+ *    or the knob that went to the phone keeps Android Auto (held again); a
+ *    call too, shown in Android Auto as on cars with Android Auto built in:
+ *    held again over iDrive's call screen, at most kCallTakeBacks times per
+ *    call, then after the call; reverse, park assist and a camera view are
  *    the daemon's own, as is a driving-mode or DSC change (held again);
  *    otherwise, when no such car data came within 1.2 s, the car opened a
  *    screen of its own and the daemon gets "hide". With BACK down, the rules
@@ -59,9 +61,13 @@ class DaemonBridge {
   bool car_view() const;
   /* A key, the knob or a driving-mode / DSC change in the last seconds. */
   bool driver_input(const DaemonState& state, uint64_t now_ms) const;
-  /* The answer to the manager's `aside`: 'h' hide, 'k' hold again, 'c' wait
-   * for the call's end, '-' nothing (the daemon decides). */
+  /* The answer to the manager's `aside`: 'h' hide, 'k' hold again, 'c' a
+   * call (call_take_back() says how), '-' nothing (the daemon decides). */
   char aside_action(const DaemonState* state, uint64_t now_ms) const;
+  /* iDrive's call screen took the screen during a call: true while Android
+   * Auto takes it back (counted; the count restarts with the next call),
+   * false once iDrive kept opening it: Android Auto waits for the call's end. */
+  bool call_take_back();
 
  private:
   void request(nbt::app::Lifecycle& lc, int word, const char* why);
@@ -72,6 +78,7 @@ class DaemonBridge {
   uint64_t aside_sequence_;
   uint64_t aside_ms_; /* an `aside` waiting for the car data that explains it, 0 none */
   bool rehold_after_call_;
+  unsigned call_take_backs_; /* in this call */
   bool cars_on_;
   nbt::app::CarData cars_;
   uint64_t sequence_[kFields];

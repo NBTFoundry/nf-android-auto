@@ -400,6 +400,14 @@ void test_aside_rules() {
   b.word_for(B::kGear, "1", 0);
   b.word_for(B::kCall0, "{\"callStatus\":{\"id\":0,\"state\":1}}", 0);
   CHECK(b.aside_action(&shown, 0) == 'c');
+  /* iDrive's call screen is held off three times per call, then left. */
+  CHECK(b.call_take_back() && b.call_take_back() && b.call_take_back());
+  CHECK(!b.call_take_back());
+  b.word_for(B::kCall1, "{\"callStatus\":{\"id\":1,\"state\":0}}", 0); /* the other line */
+  CHECK(!b.call_take_back());
+  b.word_for(B::kCall0, "{\"callStatus\":{\"id\":0,\"state\":0}}", 0);
+  b.word_for(B::kCall0, "{\"callStatus\":{\"id\":0,\"state\":1}}", 0); /* the next call */
+  CHECK(b.call_take_back());
   b.word_for(B::kCall0, "{\"callStatus\":{\"id\":0,\"state\":0}}", 0);
   b.word_for(B::kDsc, "0", 100000);
   b.word_for(B::kDsc, "2", 100000); /* the driver pressed DSC */

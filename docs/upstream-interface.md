@@ -266,8 +266,10 @@ plugin's rules (NBT-AAD's `rhmiapp/nbt_aad_app.cpp`), with its own parsers
   previewed over it (iDrive keeps the state, nothing is re-asserted),
   `release` when it leaves; unchanged while BACK is held (overlay 2: the daemon
   may minimize). When the manager answers `aside` (iDrive left the blank
-  state): during a call Android Auto stays and iDrive is held again when the
-  call ends; reverse, park assist and a camera view are the daemon's own
+  state): during a call iDrive's call screen is held off and the call shows
+  in Android Auto, as on cars with Android Auto built in (three times per
+  call; when iDrive keeps opening it, iDrive is held again when the call
+  ends); reverse, park assist and a camera view are the daemon's own
   (nothing); a key, a car control or the knob that went to the phone in the
   last 3 s (overlay 3-5) or a driving-mode or DSC change in the last 5 s holds
   iDrive again; otherwise the car opened a screen of its own (camera button,

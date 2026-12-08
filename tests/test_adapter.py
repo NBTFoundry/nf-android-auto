@@ -335,10 +335,16 @@ class AdapterTest(unittest.TestCase):
         self.assertTrue(self.wait_for(lambda: self.hold_request()[0] > before))
         self.assertEqual(self.hold_request()[1], "hold")
         self.assertEqual(self.words("hide"), ["hide"])
-        # A call: Android Auto stays, held again when the call ends.
+        # A call shows in Android Auto: iDrive's call screen is held off at
+        # once, three times; then Android Auto is held again when the call ends.
         self.fake(1)
         self.car("communication.callStatus0", 1, '{"callStatus":{"id":0,"state":1}}')
         time.sleep(0.5)
+        for answer in (110, 111, 112):
+            before = self.hold_request()[0]
+            self.answer(answer, "aside")
+            self.assertTrue(self.wait_for(lambda: self.hold_request()[0] > before))
+            self.assertEqual(self.hold_request()[1], "hold")
         before = self.hold_request()[0]
         self.answer(102, "aside")
         time.sleep(0.5)
