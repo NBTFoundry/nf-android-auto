@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+#include "aa_text.hpp" /* generated from src/text (make text) */
+
 namespace aa {
 
 /* The daemon's shared-memory folder: /dev/shmem on the head unit; on a host,
@@ -21,18 +23,26 @@ struct DaemonState {
 bool parse_state(const char* text, DaemonState* out);
 bool read_state(DaemonState* out);
 
-/* The menu's status label for a status record (at most 24 characters):
- * "Waiting for phone", "No Wi-Fi: USB only", "Connecting",
- * "Connected (Wi-Fi)", "Connected (USB)", or a concise connection hint while
- * waiting. NULL for a record it cannot read. */
+/* A text's English (the car's status line, the log); NULL for kTextCount. */
+const char* english(TextId id);
+
+/* What a status record says, one of the catalog's status texts:
+ * T_WAITING, T_NO_WIFI_USB_ONLY, T_CONNECTING, T_CONNECTED_WIFI,
+ * T_CONNECTED_USB, or a concise connection hint while waiting. kTextCount
+ * for a record it cannot read. */
+TextId status_of(const char* record, const char* hint_record = NULL);
+/* Its English, the menu's status label (at most 24 characters); NULL for a
+ * record it cannot read. */
 const char* status_label(const char* record, const char* hint_record = NULL);
-/* The label for the current status file (with hints), or `fallback`. */
-const char* current_status_label(const char* fallback);
-/* Concise sentence for the phone page describing why a waiting phone is stuck,
- * or NULL when connected or no actionable hint is present. */
+/* The status of the current status file (with hints), or `fallback`. */
+TextId current_status(TextId fallback);
+/* Why a waiting phone is stuck, a sentence for the phone page (T_HINT_*),
+ * or kTextCount when connected or no actionable hint is present. */
+TextId hint_of(const char* record, const char* hint_record);
+/* Its English; NULL for none. */
 const char* hint_detail(const char* record, const char* hint_record);
-/* Current phone page hint detail from shared memory, or NULL. */
-const char* current_hint_detail();
+/* The hint of the current status files, or kTextCount. */
+TextId current_hint();
 
 }  // namespace aa
 

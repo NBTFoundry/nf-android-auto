@@ -24,6 +24,7 @@
 #include "nbt/app/lifecycle.hpp"
 #include "nbt/app/log.hpp"
 #include "nbt/app/parse.hpp"
+#include "nbt/ui/text.hpp"
 #include "phone_page.hpp"
 #include "protocol.hpp"
 #include "touch_relay.hpp"
@@ -163,8 +164,7 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
   uint64_t last_ping = monotonic_ms();
   while (!lc.stopping()) {
     const bool restarting = restart.step != Restart::kNone;
-    phone.show(aa::current_status_label("Starting"), lc.settings(), restarting,
-               aa::current_hint_detail());
+    phone.show(aa::current_status(aa::T_STARTING), lc.settings(), restarting, aa::current_hint());
     if (phone.restart_requested() && !restarting) {
       log_info("phone: restarting Android Auto");
       begin_restart(restart, lc, bridge, daemon);
@@ -220,7 +220,8 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
         return 1;
       }
     }
-    if (misses == 0) lc.tick(now, aa::current_status_label("Running"), NULL);
+    /* The status line is English (NBT Manager shows printable ASCII there). */
+    if (misses == 0) lc.tick(now, aa::english(aa::current_status(aa::T_RUNNING)), NULL);
     usleep(kLoopMs * 1000);
   }
   daemon.stop();
@@ -426,6 +427,8 @@ int main(int argc, char** argv) {
   nbt::app::log_init("android-auto");
   Lifecycle lc;
   if (const int rc = lc.init(argc, argv)) return rc;
+  /* The phone page in the language set in NBT Manager. */
+  nbt::ui::set_language(nbt::ui::language_from_code(lc.language()));
   nbt::app::log_install_crash_handlers();
   const char* data_dir = lc.data_dir();
   if (!data_dir[0]) {

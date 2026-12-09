@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "nbt/ui/text.hpp"
 #include "protocol.hpp"
 
 namespace aa {
@@ -51,17 +52,17 @@ const char* parse_hint(const char* hint_record, char* out, size_t size) {
   return out;
 }
 
-const char* waiting_hint_label(const char* hint, const char* usb) {
-  if (!hint) return NULL;
-  if (strcmp(hint, kHintCoding) == 0) return "Check Wi-Fi coding";
-  if (strcmp(hint, kHintNoJoin) == 0) return "Re-pair phone (Wi-Fi)";
-  if (strcmp(hint, kHintBt) == 0) return "Re-pair phone (BT)";
+TextId waiting_hint_status(const char* hint, const char* usb) {
+  if (!hint) return kTextCount;
+  if (strcmp(hint, kHintCoding) == 0) return T_CHECK_CODING;
+  if (strcmp(hint, kHintNoJoin) == 0) return T_REPAIR_WIFI;
+  if (strcmp(hint, kHintBt) == 0) return T_REPAIR_BT;
   if (strcmp(hint, kHintNoWifi) == 0) {
-    return strcmp(usb, "1") == 0 ? "No Wi-Fi: USB only" : "No Wi-Fi or USB";
+    return strcmp(usb, "1") == 0 ? T_NO_WIFI_USB_ONLY : T_NO_WIFI_OR_USB;
   }
-  if (strcmp(hint, kHintNoSsid) == 0) return "No Wi-Fi group name";
-  if (strcmp(hint, kHintNoPhone) == 0) return "Connect phone (BT)";
-  return NULL;
+  if (strcmp(hint, kHintNoSsid) == 0) return T_NO_GROUP_NAME;
+  if (strcmp(hint, kHintNoPhone) == 0) return T_CONNECT_BT;
+  return kTextCount;
 }
 
 bool parse_status_fields(const char* record, char* state, size_t state_size, char* carplay,
@@ -100,70 +101,81 @@ bool read_state(DaemonState* out) {
   return read_record(kStateFile, text, sizeof(text)) && parse_state(text, out);
 }
 
-const char* status_label(const char* record, const char* hint_record) {
+const char* english(TextId id) {
+  return id < kTextCount ? nbt::ui::text_in(kTexts, id, nbt::ui::kEnglish) : NULL;
+}
+
+TextId status_of(const char* record, const char* hint_record) {
   char state[24], carplay[4], wfd[4], usb[4], transport[12], hint_buf[24];
   if (!parse_status_fields(record, state, sizeof(state), carplay, sizeof(carplay), wfd, sizeof(wfd),
                            usb, sizeof(usb), transport, sizeof(transport))) {
-    return NULL;
+    return kTextCount;
   }
   if (strcmp(state, kStateConnected) == 0) {
-    if (strcmp(transport, kTransportWifi) == 0) return "Connected (Wi-Fi)";
-    if (strcmp(transport, kTransportUsb) == 0) return "Connected (USB)";
-    return "Connected";
+    if (strcmp(transport, kTransportWifi) == 0) return T_CONNECTED_WIFI;
+    if (strcmp(transport, kTransportUsb) == 0) return T_CONNECTED_USB;
+    return T_CONNECTED;
   }
   const char* hint = parse_hint(hint_record, hint_buf, sizeof(hint_buf));
   if (strcmp(state, kStateConnecting) == 0) {
-    return hint && strcmp(hint, kHintNoJoin) == 0 ? "Re-pair phone (Wi-Fi)" : "Connecting";
+    return hint && strcmp(hint, kHintNoJoin) == 0 ? T_REPAIR_WIFI : T_CONNECTING;
   }
   if (strcmp(state, kStateWaiting) == 0) {
-    const char* hinted = waiting_hint_label(hint, usb);
-    if (hinted) return hinted;
+    const TextId hinted = waiting_hint_status(hint, usb);
+    if (hinted < kTextCount) return hinted;
     /* No CarPlay hotspot and no Wi-Fi Direct group: no phone can join. */
     if (strcmp(carplay, "1") != 0 && strcmp(wfd, "1") != 0) {
-      return strcmp(usb, "1") == 0 ? "No Wi-Fi: USB only" : "No Wi-Fi or USB";
+      return strcmp(usb, "1") == 0 ? T_NO_WIFI_USB_ONLY : T_NO_WIFI_OR_USB;
     }
-    return "Waiting for phone";
+    return T_WAITING;
   }
-  return NULL; /* a state this adapter does not know */
+  return kTextCount; /* a state this adapter does not know */
 }
 
-const char* current_status_label(const char* fallback) {
+const char* status_label(const char* record, const char* hint_record) {
+  return english(status_of(record, hint_record));
+}
+
+TextId current_status(TextId fallback) {
   char record[80], hint[48];
   if (!read_record(kStatusFile, record, sizeof(record))) return fallback;
   const char* hint_ptr = read_record(kHintFile, hint, sizeof(hint)) ? hint : NULL;
-  const char* label = status_label(record, hint_ptr);
-  return label ? label : fallback;
+  const TextId status = status_of(record, hint_ptr);
+  return status < kTextCount ? status : fallback;
 }
 
-const char* hint_detail(const char* record, const char* hint_record) {
+TextId hint_of(const char* record, const char* hint_record) {
   char state[24], carplay[4], wfd[4], usb[4], transport[12], hint_buf[24];
   if (!parse_status_fields(record, state, sizeof(state), carplay, sizeof(carplay), wfd, sizeof(wfd),
                            usb, sizeof(usb), transport, sizeof(transport))) {
-    return NULL;
+    return kTextCount;
   }
   const char* hint = parse_hint(hint_record, hint_buf, sizeof(hint_buf));
-  if (!hint) return NULL;
+  if (!hint) return kTextCount;
   if (strcmp(state, kStateConnecting) == 0) {
-    return strcmp(hint, kHintNoJoin) == 0 ? "Phone did not join car Wi-Fi: forget and re-pair"
-                                          : NULL;
+    return strcmp(hint, kHintNoJoin) == 0 ? T_HINT_NO_JOIN : kTextCount;
   }
-  if (strcmp(state, kStateWaiting) != 0) return NULL;
-  if (strcmp(hint, kHintCoding) == 0) return "Car refused Android Auto link (check coding)";
-  if (strcmp(hint, kHintNoJoin) == 0) return "Phone did not join car Wi-Fi: forget and re-pair";
-  if (strcmp(hint, kHintBt) == 0) return "Bluetooth connected, no AA link: forget and re-pair";
-  if (strcmp(hint, kHintNoWifi) == 0) return "No car Wi-Fi available: connect over USB";
-  if (strcmp(hint, kHintNoSsid) == 0) return "Wi-Fi Direct has no group name";
-  if (strcmp(hint, kHintNoPhone) == 0) return "Connect your phone to the car over Bluetooth";
-  return NULL;
+  if (strcmp(state, kStateWaiting) != 0) return kTextCount;
+  if (strcmp(hint, kHintCoding) == 0) return T_HINT_CODING;
+  if (strcmp(hint, kHintNoJoin) == 0) return T_HINT_NO_JOIN;
+  if (strcmp(hint, kHintBt) == 0) return T_HINT_BT;
+  if (strcmp(hint, kHintNoWifi) == 0) return T_HINT_NO_WIFI;
+  if (strcmp(hint, kHintNoSsid) == 0) return T_HINT_NO_SSID;
+  if (strcmp(hint, kHintNoPhone) == 0) return T_HINT_NO_PHONE;
+  return kTextCount;
 }
 
-const char* current_hint_detail() {
+const char* hint_detail(const char* record, const char* hint_record) {
+  return english(hint_of(record, hint_record));
+}
+
+TextId current_hint() {
   char record[80], hint[48];
   if (!read_record(kStatusFile, record, sizeof(record)) ||
       !read_record(kHintFile, hint, sizeof(hint))) {
-    return NULL;
+    return kTextCount;
   }
-  return hint_detail(record, hint);
+  return hint_of(record, hint);
 }
 
 }  // namespace aa

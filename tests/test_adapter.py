@@ -805,6 +805,20 @@ class AdapterTest(unittest.TestCase):
         self.assertIn("phone: restarting Android Auto", out)
         self.assertIn("restart: daemon answers", out)
 
+    def test_phone_page_in_the_managers_language(self):
+        proc, ready_r = self.launch(mode="connected", settings={"connection": "wifi-hotspot"},
+                                    extra_env={"NBT_LANGUAGE": "fr"}, page=True)
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        self.assertTrue(self.wait_for(lambda: "Connecté (Wi-Fi)" in self.page()), self.page())
+        page = self.page()
+        self.assertIn("text\tConnexion : Point d'accès Wi-Fi (CarPlay)\n", page)
+        self.assertIn("button\trestart\tRedémarrer Android Auto\n", page)
+        # The car's status line stays English: NBT Manager shows ASCII there.
+        self.heartbeats_through(ready_r, lambda: "Connected (Wi-Fi)" in self.status(), 10)
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+
     def test_restart_kills_a_daemon_that_ignores_quit(self):
         proc, ready_r = self.launch(mode="stubborn", page=True)
         self.assertEqual(read_byte(ready_r, 5), b"R")

@@ -173,6 +173,20 @@ void test_status() {
   for (size_t i = 0; i < sizeof(longest) / sizeof(longest[0]); ++i) {
     CHECK(strlen(aa::status_label(longest[i])) <= 24);
   }
+  /* Every status text's English is the car's status line: 1 to 24 printable
+   * ASCII characters (src/text/en.txt). The phone page translates them. */
+  for (int id = aa::T_STARTING; id <= aa::T_CONNECT_BT; ++id) {
+    const char* label = aa::english(static_cast<aa::TextId>(id));
+    CHECK(label != NULL && label[0] && strlen(label) <= 24);
+    for (const char* p = label; p && *p; ++p) CHECK(*p >= 0x20 && *p < 0x7f);
+  }
+  CHECK(aa::english(aa::kTextCount) == NULL);
+  nbt::ui::set_language(nbt::ui::kGerman);
+  CHECK(strcmp(aa::status_label("connected|1|0|1|wifi"), "Connected (Wi-Fi)") == 0);
+  CHECK(strcmp(aa::tr(aa::status_of("connected|1|0|1|wifi")), "Verbunden (WLAN)") == 0);
+  CHECK(strcmp(aa::connection_text("usb"), "USB") == 0);
+  CHECK(strcmp(aa::connection_text("wifi-hotspot"), "WLAN-Hotspot (CarPlay)") == 0);
+  nbt::ui::set_language(nbt::ui::kEnglish);
   const struct {
     const char* record;
     const char* hint;

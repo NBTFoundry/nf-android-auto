@@ -5,6 +5,8 @@
 #include "nbt/app/companion.hpp"
 #include "nbt/app/settings.hpp"
 
+#include "aa_text.hpp" /* generated from src/text (make text) */
+
 namespace aa {
 
 /* The page in NBT Manager's phone app (capability `companion`, bridge 1.9):
@@ -16,11 +18,12 @@ class PhonePage {
   /* False when the package or the manager gives no page. */
   bool init();
   bool available() const { return page_.available(); }
-  /* Publishes the page (written only when it changed). `state`: the menu's
-   * status label; `restarting` while a restart from the phone runs; optional
-   * `hint` explaining a waiting stall. */
-  void show(const char* state, const nbt::app::Settings& settings, bool restarting,
-            const char* hint = NULL);
+  /* Publishes the page (written only when it changed), in the language set
+   * in NBT Manager. `state`: the status (status_of()); `restarting` while a
+   * restart from the phone runs; `hint` explaining a waiting stall
+   * (hint_of(), kTextCount for none). */
+  void show(TextId state, const nbt::app::Settings& settings, bool restarting,
+            TextId hint = kTextCount);
   /* Whether the phone asked for a restart since the last call. */
   bool restart_requested();
 
@@ -30,6 +33,7 @@ class PhonePage {
 
 /* The Connection setting as the page words it: "Wi-Fi Direct", "Wi-Fi
  * hotspot (CarPlay)", "USB". */
+/* The connection setting's name, in the language shown. */
 const char* connection_text(const char* setting);
 
 /* The NBT-AAD version this adapter carries ("1.9.120"). */

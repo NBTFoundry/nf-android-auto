@@ -70,7 +70,8 @@ trademark of Google LLC.
   the CarPlay licence) or `usb` (beta).
 - **A page in the phone app** (Car › Android Auto › Phone page): the
   connection, the Connection setting, the NBT-AAD version, and Restart Android
-  Auto.
+  Auto, in the language set in NBT Manager (`src/text`, `make text`). The
+  car's status line stays English.
 
 ## Status
 
@@ -173,7 +174,9 @@ carries its Required Notice:
 
 Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 
-See [legal/README.md](legal/README.md) for all notices.
+The NBT App SDK's TLS client links mbedTLS (**Apache-2.0**,
+[LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)). See
+[legal/README.md](legal/README.md) for all notices.
 
 ### Automatic connection
 

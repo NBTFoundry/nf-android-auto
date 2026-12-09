@@ -26,7 +26,7 @@ AAD_DIR := $(AAD_ROOT)/milestone-7
 
 # --- The adapter ---
 LIB_SRC := src/daemon.cpp src/daemon_bridge.cpp src/daemon_log.cpp src/daemon_settings.cpp \
-	src/daemon_status.cpp src/listener_watch.cpp src/phone_page.cpp src/touch_relay.cpp
+	src/daemon_status.cpp src/listener_watch.cpp src/phone_page.cpp src/touch_relay.cpp src/aa_text.cpp
 APP_SRC := $(LIB_SRC) src/main.cpp
 GEN_DIR := $(BUILD_DIR)/gen
 # The NBT-AAD version the pin builds (its NBT_AAD_BUILD), for the phone page.
@@ -71,8 +71,8 @@ QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
 FAKE_DAEMON := tests/fake_nbt_aad.py
 ASAN_FLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: all host test test-asan test-upstream check-protocol check-static-init format qnx \
-	qnx-check package package-args notice clean
+.PHONY: all host test test-asan test-upstream check-protocol check-static-init check-text text \
+	format qnx qnx-check package package-args notice clean
 
 all: host test
 
@@ -91,10 +91,11 @@ $(OBJ_DIR)/asan/%.o: %.cpp $(call stamp,asan)
 	@mkdir -p $(dir $@)
 	$(ASAN_COMPILE) -MMD -MP -c $< -o $@
 
-$(HOST_ADAPTER): $(call objs,host,$(APP_SRC)) $(NBT_SDK_HOST_LIBS)
+# The SDK's texts without its UI kit (no LVGL): the phone page's languages.
+$(HOST_ADAPTER): $(call objs,host,$(APP_SRC)) $(NBT_SDK_TEXT_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
-$(ASAN_ADAPTER): $(call objs,asan,$(APP_SRC)) $(NBT_SDK_ASAN_LIBS)
+$(ASAN_ADAPTER): $(call objs,asan,$(APP_SRC)) $(NBT_SDK_TEXT_ASAN_LIBS)
 	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 # The stand-in as the adapter sees the real daemon: a program carrying the
@@ -110,7 +111,7 @@ $(HOST_APP): $(HOST_ADAPTER) $(HOST_DAEMON)
 $(ASAN_APP): $(ASAN_ADAPTER) $(HOST_DAEMON)
 	$(NBT_SDK_APPEND) $(ASAN_ADAPTER) $(HOST_DAEMON) $@
 
-$(UNIT_TEST): $(call objs,host,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_HOST_LIBS)
+$(UNIT_TEST): $(call objs,host,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_TEXT_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
 # NBT-AAD's files carry no include lines of ours: the seams' headers come first,
@@ -205,7 +206,7 @@ host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_V
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
 	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST)
 
-test: host check-protocol
+test: host check-protocol check-text
 	$(UNIT_TEST)
 	$(MANAGED_PATHS_TEST)
 	$(MOST_BRIDGE_TEST)
@@ -237,6 +238,16 @@ check-protocol:
 	$(PYTHON) tools/check_protocol.py --upstream $(AAD_DIR)
 	$(PYTHON) tools/package_args.py --check release/package.base src/settings.def $(AAD_DIR) $(PACKAGE_ARGS)
 
+# The phone page's texts (src/text/*.txt, seven languages) into src/aa_text.hpp
+# and src/aa_text.cpp, with the SDK's generator (its docs/ui.md, "Texts"):
+# make text after changing one; make check-text (in make test) fails when stale.
+TEXT_ARGS := --catalog src/text --header src/aa_text.hpp --source src/aa_text.cpp \
+	--include aa_text.hpp --namespace aa --guard NF_AA_TEXT_HPP
+text:
+	$(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py $(TEXT_ARGS)
+check-text:
+	$(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py $(TEXT_ARGS) --check
+
 check-static-init: $(call objs,host,$(APP_SRC))
 	@set -e; \
 	for obj in $^; do \
@@ -246,7 +257,7 @@ check-static-init: $(call objs,host,$(APP_SRC))
 	echo "OK: no .init_array/.ctors in the adapter's objects"
 
 format:
-	clang-format -i src/*.cpp src/*.hpp tests/*.cpp
+	clang-format -i $(filter-out src/aa_text.%,$(wildcard src/*.cpp src/*.hpp)) tests/*.cpp
 
 # --- QNX (head unit, ARMv7): the adapter with the real daemon appended, both
 # ordinary QNX programs built with the NBT toolchain's QNX target: no QNX SDP
@@ -259,7 +270,7 @@ $(OBJ_DIR)/qnx/%.o: %.cpp $(call stamp,qnx)
 	@mkdir -p $(dir $@)
 	$(QNX_COMPILE) -MMD -MP -c $< -o $@
 
-$(QNX_ADAPTER)-unstripped: $(call objs,qnx,$(APP_SRC)) $(NBT_SDK_QNX_LIBS)
+$(QNX_ADAPTER)-unstripped: $(call objs,qnx,$(APP_SRC)) $(NBT_SDK_TEXT_QNX_LIBS)
 	$(call nbt_qnx_link,$@,$(filter %.o %.a,$^),$(NBT_SDK_QNX_LDLIBS))
 
 $(QNX_ADAPTER): $(QNX_ADAPTER)-unstripped
@@ -368,6 +379,8 @@ VM_RUN := $(NBT_SDK_ROOT)/tools/qnx65-vm/run.sh
 # keeps "*-bundle" files byte for byte, as the manager installs them.
 VM_APP := nbt-android-auto-bundle
 VM_ENV := NBT_DATA_DIR=/dev/shmem
+# A user start has the manager's port for the phone (capability net, seam S17).
+VM_USER_ENV := NBT_BRIDGE=1.9 NBT_BRIDGE_CAPS=net NBT_NET=tcp:5277@uap0+wfd0
 # vm_background(command, seconds, stop wait): run it, then stop it as the manager would.
 vm_background = -c "$(1) &" -c "waitfor /none $(2)" -c "slay -s TERM $(VM_APP)" -c "waitfor /none $(3)"
 
@@ -380,7 +393,7 @@ vm-test: $(QNX_APP)
 	cp $(AAD_DIR)/lib/libcrypto.so $(VM_DIR)/libcrypto.so.2
 	QEMU_RUN_SECS=60 $(VM_RUN) \
 		$(call vm_background,NBT_LAUNCH=check $(VM_ENV) $(VM_APP),8,2) \
-		$(call vm_background,NBT_LAUNCH=user $(VM_ENV) $(VM_APP),15,2) \
+		$(call vm_background,NBT_LAUNCH=user $(VM_ENV) $(VM_USER_ENV) $(VM_APP),15,2) \
 		-c "cat /dev/shmem/nbt-aad.log" \
 		-x 'check: /dev/shmem/nbt-aad loads on this head unit' \
 		-x 'daemon: started /dev/shmem/nbt-aad' -x '\[Ctl\] socket failed' \

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+# Android Auto's texts, zh (en.txt defines the keys).
+
+starting = 正在启动
+running = 运行中
+connected_wifi = 已连接（Wi-Fi）
+connected_usb = 已连接（USB）
+connected = 已连接
+connecting = 正在连接
+waiting = 正在等待手机
+no_wifi_usb_only = 无 Wi-Fi：仅 USB
+no_wifi_or_usb = 既无 Wi-Fi 也无 USB
+check_coding = 请检查 Wi-Fi 编码
+repair_wifi = 重新配对手机（Wi-Fi）
+repair_bt = 重新配对手机（蓝牙）
+no_group_name = Wi-Fi 组没有名称
+connect_bt = 连接手机（蓝牙）
+
+hint_coding = 车辆拒绝了 Android Auto 连接（请检查编码）
+hint_no_join = 手机没有加入车辆 Wi-Fi：请忘记后重新配对
+hint_bt = 蓝牙已连接，但没有 Android Auto 连接：请忘记后重新配对
+hint_no_wifi = 车辆 Wi-Fi 不可用：请通过 USB 连接
+hint_no_ssid = Wi-Fi Direct 没有组名称
+hint_no_phone = 请通过蓝牙将手机连接到车辆
+
+restarting = 正在重启 Android Auto
+restart = 重启 Android Auto
+connection = 连接方式：{1}
+wifi_direct = Wi-Fi Direct
+wifi_hotspot = Wi-Fi 热点（CarPlay）
+usb = USB
