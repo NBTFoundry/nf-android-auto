@@ -139,7 +139,7 @@ key after approval (the `release` environment, secret `APPS_SIGNING_KEY`, tags
 repository's own version (the sequence is X·10⁶ + Y·10³ + Z); each release
 names the NBT-AAD commit it carries. `release/sdk.ref` is the SDK commit that
 both the release and `ci.yml` build against:
-[SDK 0.15.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.15.0). A local test package takes
+[SDK 0.15.1](https://github.com/NBTFoundry/sdk/releases/tag/v0.15.1). A local test package takes
 `APP_VERSION` and `APP_SEQ`.
 
 ## Settings
