@@ -301,6 +301,35 @@ void test_log_copy() {
         strstr(sound, "[GPS]") == NULL);
   CHECK(strstr(sound, "VOLUME level 0/100") == NULL);  // the oldest made room
   CHECK(strlen(sound) < aa::kLogSoundBytes + aa::kLogCountBytes + 256);
+
+  /* The cluster's lines from anywhere in a long log (test branch
+   * aa-cluster-probe), the newest kept. */
+  char cpath[] = "/tmp/nf-aa-cluster-XXXXXX";
+  const int cfd = mkstemp(cpath);
+  CHECK(cfd >= 0);
+  FILE* clog = fdopen(cfd, "w");
+  CHECK(clog != NULL);
+  fprintf(clog, "[ClusterAuto] cluster j29 (the KOMBI over SOME/IP)\n[SOMEIP] NBT Manager opens\n");
+  for (int i = 0; i < 3000; ++i) {
+    fprintf(clog, "[Media] track %d\n[Bt] waiting\n", i);
+    if (i % 10 == 0) fprintf(clog, "[ClusterProbe] cycle %d P4 10/s: 120 of 120\n", i);
+  }
+  fprintf(clog, "[KombiNav] CLEAR (nbt-aad exiting)\n[GPS] fix\n");
+  fclose(clog);
+  static char cluster[16 * 1024];
+  mem = fmemopen(cluster, sizeof(cluster), "w");
+  CHECK(mem && aa::copy_log_cluster(cpath, mem));
+  if (mem) fclose(mem);
+  unlink(cpath);
+  CHECK(strstr(cluster, "---- cluster in ") != NULL &&
+        strstr(cluster, "cycle 2990 P4 10/s: 120 of 120\n[KombiNav] CLEAR (nbt-aad exiting)\n"
+                        "---- end of cluster ----\n") != NULL);
+  CHECK(strstr(cluster, "[Media]") == NULL && strstr(cluster, "[GPS]") == NULL);
+  CHECK(strstr(cluster, "cycle 0 P4") == NULL);  // the oldest made room
+  CHECK(strlen(cluster) < aa::kLogClusterBytes + 256);
+  FILE* none = fopen("/dev/null", "w");
+  CHECK(!aa::copy_log_cluster("/nonexistent/nbt-aad.log", none));
+  if (none) fclose(none);
 }
 
 void test_add_env() {

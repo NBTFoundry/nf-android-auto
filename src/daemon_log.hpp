@@ -31,7 +31,15 @@ const size_t kLogSoundBytes = 8 * 1024;
 const size_t kLogCountBytes = 3 * 1024;
 bool copy_log_sound(const char* path, FILE* out);
 
-/* copy_log_ends then copy_log_sound of the daemon's log, to standard output. */
+/* The cluster's lines (test branch aa-cluster-probe): the cluster probe's
+ * steps and the KOMBI driver's own, the last kLogClusterBytes of them, whole
+ * lines from anywhere in the file at `path`, between two marker lines.
+ * Returns false when there is no log or no such line. */
+const size_t kLogClusterBytes = 12 * 1024;
+bool copy_log_cluster(const char* path, FILE* out);
+
+/* copy_log_ends, copy_log_sound and copy_log_cluster of the daemon's log, to
+ * standard output. */
 void copy_daemon_log();
 
 }  // namespace aa

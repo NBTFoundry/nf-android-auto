@@ -66,6 +66,7 @@ DSI_BRIDGE_TEST := $(BUILD_DIR)/dsi-bridge-test
 USB_MANAGED_TEST := $(BUILD_DIR)/usb-managed-test
 FAVOURITE_CAPTURE_TEST := $(BUILD_DIR)/favourite-capture-test
 WIFI_RETRY_TEST := $(BUILD_DIR)/wifi-retry-test
+CLUSTER_PROBE_TEST := $(BUILD_DIR)/cluster-probe-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -201,6 +202,15 @@ $(WIFI_RETRY_TEST): tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AA
 	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_WIFI_RETRY $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		$(NBT_SDK_INC) tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp -o $@
 
+# The test-only cluster probe (branch aa-cluster-probe): one cycle of its steps
+# over NBT-AAD's J29 driver and a fake KOMBI link.
+$(CLUSTER_PROBE_TEST): tests/cluster_probe_test.cpp $(AAD_DIR)/src/cluster/cluster_probe.cpp \
+		$(AAD_DIR)/src/cluster/cluster_probe.hpp $(AAD_DIR)/src/cluster/j29_display.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_CLUSTER_PROBE $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+		$(NBT_SDK_INC) tests/cluster_probe_test.cpp $(AAD_DIR)/src/cluster/cluster_probe.cpp \
+		$(AAD_DIR)/src/cluster/j29_display.cpp -o $@
+
 AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
 	pcm_ring.cpp audio_route.cpp audio_route_sdk.cpp)
 $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
@@ -212,7 +222,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
-	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST) $(WIFI_RETRY_TEST)
+	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST) $(WIFI_RETRY_TEST) $(CLUSTER_PROBE_TEST)
 
 test: host check-protocol check-text
 	$(UNIT_TEST)
@@ -229,6 +239,7 @@ test: host check-protocol check-text
 	$(USB_MANAGED_TEST)
 	$(FAVOURITE_CAPTURE_TEST)
 	$(WIFI_RETRY_TEST)
+	$(CLUSTER_PROBE_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -295,7 +306,8 @@ aad_var = $(shell $(MAKE) -s --no-print-directory -C $(AAD_DIR) -f Makefile -f $
 AAD_SRCS := $(filter-out src/audio/a2i_stream.cpp,$(call aad_var,SRCS)) src/most/bridge.cpp src/video_sdk.cpp \
 	src/car/controller_feed.cpp src/audio/speech_mix.cpp src/audio/mic_feed.cpp src/cluster/cluster_auto.cpp \
 	src/aa_cryptor_sdk.cpp src/dsi_bridge.cpp src/usb_managed.cpp src/audio/a2i_off.cpp src/car_link_managed.cpp \
-	src/car_profile_sdk.cpp src/audio/audio_route_sdk.cpp src/favourite_capture.cpp src/wifi_retry.cpp
+	src/car_profile_sdk.cpp src/audio/audio_route_sdk.cpp src/favourite_capture.cpp src/wifi_retry.cpp \
+	src/cluster/cluster_probe.cpp
 AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
@@ -328,11 +340,13 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # iDrive's bar, no LayerManagerControl (seam S24, nbt::app::Capture).
 # NBT_WIFI_RETRY: the wireless start answers a phone that starts over at once
 # and tries first the handshake variant that last connected (seam S25).
+# NBT_CLUSTER_PROBE (test branch aa-cluster-probe only): the cluster probe,
+# NBT_CLUSTER_PROBE=1 (the "Cluster probe (test)" setting).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
 	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_WIFI_RETRY -DNBT_MANAGER_ONLY \
-	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_CLUSTER_PROBE -ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)

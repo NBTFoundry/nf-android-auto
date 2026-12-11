@@ -56,3 +56,5 @@ vehicle|Car make|auto|auto,bmw,toyota,mini,rollsroyce
 drive_mode|Show drive mode changes|off|off,on
 --setting
 favourites|Favourites bar|on|on,off
+--setting
+cluster_probe|Cluster probe (test)|on|off,on

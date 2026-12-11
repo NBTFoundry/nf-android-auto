@@ -41,3 +41,7 @@ AA_SETTING(vehicle, "Car make", "auto", "auto,bmw,toyota,mini,rollsroyce", AA_EN
            "-,bmw,toyota,mini,rollsroyce")
 AA_SETTING(drive_mode, "Show drive mode changes", "off", "off,on", AA_FLAG, "show-drivemode", "0,1")
 AA_SETTING(favourites, "Favourites bar", "on", "on,off", AA_FLAG, "favourite-bar.disabled", "0,1")
+// Test branch aa-cluster-probe only (never released): the cluster probe,
+// text of our own on the KOMBI's guidance panel in steps, no phone needed
+// (NBT-AAD fork, src/cluster/cluster_probe.hpp).
+AA_SETTING(cluster_probe, "Cluster probe (test)", "on", "off,on", AA_ENV, "NBT_CLUSTER_PROBE", "0,1")

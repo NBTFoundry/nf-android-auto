@@ -91,7 +91,41 @@ bool count_line(const char* line, size_t n) {
          starts(line, n, "[Feature] underflow");
 }
 
+/* The cluster probe's and the KOMBI driver's lines. */
+bool cluster_line(const char* line, size_t n) {
+  return starts(line, n, "[ClusterProbe]") || starts(line, n, "[KombiNav]") ||
+         starts(line, n, "[ClusterAuto]") || starts(line, n, "[SOMEIP]");
+}
+
 }  // namespace
+
+bool copy_log_cluster(const char* path, FILE* out) {
+  static char cluster[kLogClusterBytes], chunk[16 * 1024], line[1024];
+  const int fd = open(path, O_RDONLY);
+  if (fd < 0) return false;
+  Kept kept = {cluster, sizeof(cluster), 0};
+  size_t length = 0;
+  for (;;) {
+    const ssize_t got = read(fd, chunk, sizeof(chunk));
+    if (got <= 0) break;
+    for (ssize_t i = 0; i < got; ++i) {
+      const char c = chunk[i];
+      if (c != '\n') {
+        if (length < sizeof(line)) line[length++] = c;
+        continue;
+      }
+      if (cluster_line(line, length)) kept.add(line, length);
+      length = 0;
+    }
+  }
+  close(fd);
+  if (!kept.used) return false;
+  fprintf(out, "---- cluster in %s: the last of it ----\n", path);
+  fwrite(cluster, 1, kept.used, out);
+  fprintf(out, "---- end of cluster ----\n");
+  fflush(out);
+  return true;
+}
 
 bool copy_log_sound(const char* path, FILE* out) {
   static char sound[kLogSoundBytes], counts[kLogCountBytes], chunk[16 * 1024], line[1024];
@@ -171,7 +205,10 @@ void copy_daemon_log() {
   if (snprintf(path, sizeof(path), "%s/%s", shmem_dir(), kLogFile) >=
       static_cast<int>(sizeof(path)))
     return;
-  if (copy_log_ends(path, stdout)) (void)copy_log_sound(path, stdout);
+  if (copy_log_ends(path, stdout)) {
+    (void)copy_log_sound(path, stdout);
+    (void)copy_log_cluster(path, stdout);
+  }
 }
 
 }  // namespace aa
