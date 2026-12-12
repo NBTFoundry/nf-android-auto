@@ -119,6 +119,33 @@ int main() {
   // No hold (NBT_SPP_REREG_HOLD_S=0 makes sppPhoneAsking false): at once.
   CHECK(bounceRule(false, false, &since, 200, 0) == kBounceFree);
 
+  // Pure deferred-join settlement rule (when SPP traffic ended waiting() early).
+  PendingJoin pj = { false, 2, 0 };
+  CHECK(settlePendingRule(&pj, false, 100, 20) == kPendingNone);
+  CHECK(settlePendingRule(&pj, true, 100, 20) == kPendingNone);
+  CHECK(settlePendingRule(NULL, true, 100, 20) == kPendingNone);
+  // Active pending join: stays pending under foreign SPP links until joinWait expires.
+  pj.active = true; pj.mode = 0; pj.closedAt = 100;
+  CHECK(settlePendingRule(&pj, false, 110, 20) == kPendingNone);
+  CHECK(pj.active);
+  CHECK(settlePendingRule(&pj, false, 119, 20) == kPendingNone);
+  CHECK(pj.active);
+  CHECK(settlePendingRule(&pj, false, 120, 20) == kPendingTimedOut);
+  CHECK(!pj.active);
+  // Superseded when a new Android Auto WPP link speaks before joinWait expires.
+  pj.active = true; pj.mode = 1; pj.closedAt = 200;
+  CHECK(settlePendingRule(&pj, true, 205, 20) == kPendingSuperseded);
+  CHECK(!pj.active);
+  // If joinWait already expired AND a new WPP link speaks, timeout takes precedence.
+  pj.active = true; pj.mode = 1; pj.closedAt = 200;
+  CHECK(settlePendingRule(&pj, true, 220, 20) == kPendingTimedOut);
+  CHECK(!pj.active);
+  // Clock wrap around UINT32_MAX: elapsed time still settles properly.
+  pj.active = true; pj.mode = 2; pj.closedAt = 0xfffffffeU;
+  CHECK(settlePendingRule(&pj, false, 10, 20) == kPendingNone);
+  CHECK(settlePendingRule(&pj, false, 18, 20) == kPendingTimedOut);
+  CHECK(!pj.active);
+
   // The variant that last connected, from <data dir>/wpp-mode (NBT_DATA_DIR).
   char dir[] = "/tmp/nf-aa-wifi-retry-XXXXXX";
   const char* tmp = getenv("TMPDIR");
@@ -168,6 +195,48 @@ int main() {
   (void)mode(kOrder, 2);
   infoAsked();  // the car's own start: the details asked for, no start of its own
   CHECK(!bounce());
+
+  // Deferred join flow: accepted -> SPP request cuts waiting() -> defer() -> connected() learns mode and clears pending.
+  CHECK(!consumeConnected());
+  asked();
+  accepted();
+  CHECK(waiting());
+  asked();
+  CHECK(!waiting());
+  CHECK(!waitedOut());
+  CHECK(!defer(0));  // no TCP connect yet -> deferred
+  CHECK(takeSettled(20, false) == kPendingNone);  // foreign link within joinWait -> stays pending
+  CHECK(!consumeConnected());
+  connected();  // TCP arrived shortly after
+  CHECK(readMode(path) == 0);  // learned deferred mode 0 (replacing "2" on disk)
+  CHECK(consumeConnected());
+  CHECK(!consumeConnected());  // one-shot flag
+  CHECK(takeSettled(20, true) == kPendingNone);  // pending already cleared by connected()
+
+  // Race: connected() fires between accepted() and defer(mode).
+  asked();
+  accepted();
+  connected();
+  CHECK(defer(2));  // already connected since accepted() -> returns true, learns mode 2 immediately
+  CHECK(readMode(path) == 2);
+  CHECK(consumeConnected());
+  CHECK(takeSettled(20, true) == kPendingNone);
+
+  // Superseded & cancelPending flows.
+  asked();
+  accepted();
+  asked();
+  CHECK(!waiting());
+  CHECK(!defer(1));
+  CHECK(takeSettled(20, true) == kPendingSuperseded);
+  CHECK(takeSettled(20, true) == kPendingNone);
+  asked();
+  accepted();
+  asked();
+  CHECK(!waiting());
+  CHECK(!defer(1));
+  cancelPending();
+  CHECK(takeSettled(20, true) == kPendingNone);
 
   unlink(path);
   rmdir(made);

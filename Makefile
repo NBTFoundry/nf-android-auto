@@ -200,7 +200,7 @@ $(FAVOURITE_CAPTURE_TEST): tests/favourite_capture_test.cpp $(AAD_DIR)/src/favou
 $(WIFI_RETRY_TEST): tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AAD_DIR)/src/wifi_retry.hpp
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_WIFI_RETRY $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
-		$(NBT_SDK_INC) tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp -o $@
+		$(NBT_SDK_INC) tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp -lpthread -o $@
 
 # S25 with NBT-AAD's wireless start: a fake phone that comes back after a
 # session with its own start (issue #2), link after link as the wireless thread.

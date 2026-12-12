@@ -247,6 +247,33 @@ int main() {
   CHECK(tries <= 3);  // 0.8.0: about 30 s, a try every ~14 s
   CHECK(car.registered >= 1);
 
+  // Companion-app SPP request cuts waiting() short while the phone is still joining Wi-Fi:
+  // defer() avoids counting a failure, foreign traffic keeps it pending, and a delayed connected()
+  // clears pending and saves the working mode. A subsequent deferred try superseded by another
+  // WPP link settles as kPendingSuperseded so real failures still count.
+  {
+    nbt::wifiretry::asked();
+    nbt::wifiretry::accepted();
+    const int deferredMode = 0;
+    CHECK(nbt::wifiretry::waiting());
+    nbt::wifiretry::asked();  // companion-app SPP ServiceRequest arrives during joinWait
+    CHECK(!nbt::wifiretry::waiting());
+    CHECK(!nbt::wifiretry::waitedOut());
+    CHECK(!nbt::wifiretry::defer(deferredMode));
+    CHECK(nbt::wifiretry::takeSettled(20, false) == nbt::wifiretry::kPendingNone);
+    nbt::wifiretry::connected();
+    CHECK(nbt::wifiretry::consumeConnected());
+    CHECK(nbt::wifiretry::takeSettled(20, true) == nbt::wifiretry::kPendingNone);
+
+    // Real failure superseded by a fresh Android Auto WPP handshake without TCP connecting.
+    nbt::wifiretry::asked();
+    nbt::wifiretry::accepted();
+    nbt::wifiretry::asked();
+    CHECK(!nbt::wifiretry::waiting());
+    CHECK(!nbt::wifiretry::defer(1));
+    CHECK(nbt::wifiretry::takeSettled(20, true) == nbt::wifiretry::kPendingSuperseded);
+  }
+
   char path[260];
   snprintf(path, sizeof(path), "%s/wpp-mode", dir);
   unlink(path);
