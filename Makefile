@@ -66,6 +66,7 @@ DSI_BRIDGE_TEST := $(BUILD_DIR)/dsi-bridge-test
 USB_MANAGED_TEST := $(BUILD_DIR)/usb-managed-test
 FAVOURITE_CAPTURE_TEST := $(BUILD_DIR)/favourite-capture-test
 WIFI_RETRY_TEST := $(BUILD_DIR)/wifi-retry-test
+WIFI_RECONNECT_TEST := $(BUILD_DIR)/wifi-reconnect-test
 QNX_ADAPTER := $(BUILD_DIR)/adapter-qnx
 QNX_DAEMON := $(BUILD_DIR)/nbt-aad-qnx
 QNX_APP := $(BUILD_DIR)/nbt-android-auto-qnx
@@ -201,6 +202,15 @@ $(WIFI_RETRY_TEST): tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AA
 	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_WIFI_RETRY $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
 		$(NBT_SDK_INC) tests/wifi_retry_test.cpp $(AAD_DIR)/src/wifi_retry.cpp -o $@
 
+# S25 with NBT-AAD's wireless start: a fake phone that comes back after a
+# session with its own start (issue #2), link after link as the wireless thread.
+$(WIFI_RECONNECT_TEST): tests/wifi_reconnect_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AAD_DIR)/src/wifi_retry.hpp \
+		$(AAD_DIR)/src/wireless_setup.cpp $(AAD_DIR)/src/wireless_setup.hpp
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++11 -O1 -g -Wall -Wextra -Werror -DNBT_WIFI_RETRY $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include \
+		$(NBT_SDK_INC) tests/wifi_reconnect_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AAD_DIR)/src/wireless_setup.cpp \
+		-lpthread -o $@
+
 AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
 	pcm_ring.cpp audio_route.cpp audio_route_sdk.cpp)
 $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
@@ -212,7 +222,7 @@ $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/s
 
 host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_VIDEO_TEST) $(CONTROLLER_FEED_TEST) \
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
-	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST) $(WIFI_RETRY_TEST)
+	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST) $(WIFI_RETRY_TEST) $(WIFI_RECONNECT_TEST)
 
 test: host check-protocol check-text
 	$(UNIT_TEST)
@@ -229,6 +239,7 @@ test: host check-protocol check-text
 	$(USB_MANAGED_TEST)
 	$(FAVOURITE_CAPTURE_TEST)
 	$(WIFI_RETRY_TEST)
+	$(WIFI_RECONNECT_TEST)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -326,8 +337,9 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # NBT_AUDIO_ROUTE_SDK: its audioconn runs through the SDK (seam S23).
 # NBT_FAVOURITE_CAPTURE: its favourites strip from the manager's copies of
 # iDrive's bar, no LayerManagerControl (seam S24, nbt::app::Capture).
-# NBT_WIFI_RETRY: the wireless start answers a phone that starts over at once
-# and tries first the handshake variant that last connected (seam S25).
+# NBT_WIFI_RETRY: the wireless start answers a phone that starts over at once,
+# tries first the handshake variant that last connected, and registers the
+# Bluetooth service again for a phone stuck on a start of its own (seam S25).
 AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \

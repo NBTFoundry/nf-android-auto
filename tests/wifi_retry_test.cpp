@@ -2,9 +2,12 @@
 // Seam S25 on a host (third_party/nbt-aad, src/wifi_retry.{hpp,cpp}): the
 // handshake variant that last connected comes first and is kept in the data
 // folder, the wait for the phone's TCP connection ends when the phone asks for
-// the Bluetooth link again, and a failed handshake leaves the Bluetooth service
-// registered while the phone is asking. (This file is ours; it builds NBT-AAD's
-// PolyForm NC headers only into this test program.)
+// the Bluetooth link again (and is then no reason to re-create the listener),
+// and a failed handshake leaves the Bluetooth service registered while the
+// phone is asking, unless the phone started the setup itself and did not take
+// the car's answer, or the hold lasted 60 s. (This file is ours; it builds
+// NBT-AAD's PolyForm NC headers only into this test program.) The same seam
+// with NBT-AAD's wireless start and a fake phone: tests/wifi_reconnect_test.cpp.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -74,17 +77,47 @@ int main() {
   accepted();
   CHECK(waiting());
   CHECK(waiting());
+  CHECK(waitedOut());  // ran its length: the listener's recovery may run
   asked();
   CHECK(!waiting());
   CHECK(!waiting());
-  accepted();  // the next try
+  CHECK(!waitedOut());  // ended by the phone: the listener is left alone
+  accepted();           // the next try
   CHECK(waiting());
+  CHECK(waitedOut());
 
   // A failed handshake: re-registered only while the phone is not asking.
   nbt::g_testAsking = false;
   CHECK(bounce());
   nbt::g_testAsking = true;
   CHECK(!bounce());
+
+  // The rule, with its clock: the hold over failed handshakes is capped at
+  // 60 s (the idle loop's kSppHoldCapSec, which a phone that opens its next
+  // link at once never lets run).
+  uint32_t since = 0;
+  CHECK(bounceRule(false, false, &since, 100, 60) == kBounceFree);
+  CHECK(since == 0);
+  CHECK(bounceRule(false, true, &since, 100, 60) == kBounceHeld);
+  CHECK(since == 100);
+  CHECK(bounceRule(false, true, &since, 140, 60) == kBounceHeld);
+  CHECK(bounceRule(false, true, &since, 159, 60) == kBounceHeld);
+  CHECK(bounceRule(false, true, &since, 160, 60) == kBounceCapped);
+  CHECK(since == 0);
+  CHECK(bounceRule(false, true, &since, 161, 60) == kBounceHeld);  // a new hold
+  CHECK(since == 161);
+  CHECK(bounceRule(false, false, &since, 170, 60) == kBounceFree);  // the phone stopped asking
+  CHECK(since == 0);
+  CHECK(bounceRule(false, true, &since, 0, 60) == kBounceHeld);  // clock at 0: still a hold
+  CHECK(since == 1);
+  since = 0;
+  // The phone started the setup itself and did not take the answer: at once,
+  // even while it asks.
+  CHECK(bounceRule(true, true, &since, 200, 60) == kBouncePhoneStarted);
+  CHECK(since == 0);
+  CHECK(bounceRule(true, false, &since, 200, 60) == kBouncePhoneStarted);
+  // No hold (NBT_SPP_REREG_HOLD_S=0 makes sppPhoneAsking false): at once.
+  CHECK(bounceRule(false, false, &since, 200, 0) == kBounceFree);
 
   // The variant that last connected, from <data dir>/wpp-mode (NBT_DATA_DIR).
   char dir[] = "/tmp/nf-aa-wifi-retry-XXXXXX";
@@ -119,6 +152,22 @@ int main() {
   CHECK(readMode(path) == 2);
   result(5, true);  // not a variant
   CHECK(mode(kOrder, 0) == 1);
+
+  // This link's facts, from wireless_setup.cpp's hooks; a new try forgets them.
+  nbt::g_testAsking = true;
+  accepted();             // no hold left from above
+  (void)mode(kOrder, 0);  // a try
+  phoneStarted();
+  CHECK(bounce());  // its own start, no WifiInfoRequest after it
+  (void)mode(kOrder, 0);
+  CHECK(!bounce());  // a new link: held again
+  (void)mode(kOrder, 1);
+  phoneStarted();
+  infoAsked();       // it took the answer and asked for the Wi-Fi details
+  CHECK(!bounce());  // joining, most likely: left alone
+  (void)mode(kOrder, 2);
+  infoAsked();  // the car's own start: the details asked for, no start of its own
+  CHECK(!bounce());
 
   unlink(path);
   rmdir(made);
