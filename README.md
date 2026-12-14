@@ -73,6 +73,16 @@ trademark of Google LLC.
   Auto, in the language set in NBT Manager (`src/text`, `make text`). The
   car's status line stays English.
 
+## Controls
+
+- **Knob, push, tilts, BACK:** Android Auto.
+- **MENU, MEDIA, NAV, COM, MAP:** go to Android Auto, which keeps the screen.
+  **MENU opens iDrive** (setting) gives MENU back to iDrive's main menu.
+- **OPTION:** does nothing (NBT Manager 0.40.2 or later; restart the head unit
+  after updating).
+- **Back to iDrive:** hold BACK about 2.5 s. NBT Manager opens; BACK again for
+  iDrive.
+
 ## Status
 
 **A test build, not for use while driving.** With NBT Manager's bridge 1.6

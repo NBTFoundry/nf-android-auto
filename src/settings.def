@@ -41,3 +41,7 @@ AA_SETTING(vehicle, "Car make", "auto", "auto,bmw,toyota,mini,rollsroyce", AA_EN
            "-,bmw,toyota,mini,rollsroyce")
 AA_SETTING(drive_mode, "Show drive mode changes", "off", "off,on", AA_FLAG, "show-drivemode", "0,1")
 AA_SETTING(favourites, "Favourites bar", "on", "on,off", AA_FLAG, "favourite-bar.disabled", "0,1")
+// MENU belongs to Android Auto (its home screen) by default; on: MENU
+// minimizes Android Auto and iDrive opens its main menu, as with the car's own
+// CarPlay. NBT-AAD reads the flag at each MENU press (main.cpp menuOpensIdrive).
+AA_SETTING(menu, "MENU opens iDrive", "off", "off,on", AA_FLAG, "menu-idrive", "0,1")
