@@ -211,7 +211,7 @@ $(WIFI_RECONNECT_TEST): tests/wifi_reconnect_test.cpp $(AAD_DIR)/src/wifi_retry.
 		$(NBT_SDK_INC) tests/wifi_reconnect_test.cpp $(AAD_DIR)/src/wifi_retry.cpp $(AAD_DIR)/src/wireless_setup.cpp \
 		-lpthread -o $@
 
-AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp a2i_stream.cpp \
+AUDIO_SEAMS_SRCS := $(addprefix $(AAD_DIR)/src/audio/,speech_mix.cpp mic_feed.cpp mic_uplink.cpp mic_gain.cpp a2i_stream.cpp \
 	pcm_ring.cpp audio_route.cpp audio_route_sdk.cpp)
 $(AUDIO_SEAMS_TEST): tests/audio_seams_test.cpp $(AUDIO_SEAMS_SRCS) $(AAD_DIR)/src/audio/speech_mix.hpp \
 		$(AAD_DIR)/src/audio/mic_feed.hpp $(AAD_DIR)/src/audio/mic_uplink.hpp $(AAD_DIR)/src/audio/audio_route_sdk.hpp \
