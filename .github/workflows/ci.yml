@@ -68,5 +68,7 @@ jobs:
           path: sdk
           submodules: true
           persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y nasm
       - run: make -C sdk toolchain
+      - run: make -C app -j"$(nproc)" qnx-check QNX_CPU=x86
       - run: make -C app -j"$(nproc)" qnx qnx-check

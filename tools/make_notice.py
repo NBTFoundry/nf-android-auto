@@ -57,6 +57,8 @@ def main():
         + (AAD / "LICENSE.md").read_text(),
         "speexdsp's resampler, used by NBT-AAD (third_party/nbt-aad/milestone-7/third_party/speexdsp)\n\n"
         + (AAD / "milestone-7/third_party/speexdsp/COPYING").read_text(),
+        "OpenH264 (original NBT software decoder)\n\n"
+        + (SDK / "third_party/openh264/LICENSE").read_text(),
         sdk,
     ]
     text = "\n\n" + RULE.join(p.rstrip("\n") + "\n" for p in parts)
