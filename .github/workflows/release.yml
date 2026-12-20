@@ -3,7 +3,7 @@
 # workflow builds it without the QNX SDP (the NBT toolchain's QNX target, through the
 # SDK; no private image), signs it with the apps key (this repository's "release"
 # environment, secret APPS_SIGNING_KEY, after approval) and publishes
-# android-auto-X.Y.Z.nbt. The tag gives the version and
+# android-auto-X.Y.Z.nbt and android-auto-X.Y.Z-x86.nbt. The tag gives the version and
 # the sequence; release/package.args describes the package; release/sdk.ref names the
 # NBTFoundry/sdk commit it builds against (ci.yml reads the same file).
 name: Release
@@ -45,3 +45,10 @@ jobs:
       sdk-ref: ${{ needs.pins.outputs.sdk }}
       build: make -j"$(nproc)" qnx qnx-check
       payload: build/nbt-android-auto-qnx
+      build-x86: |
+        if ! command -v nasm >/dev/null; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm
+        fi
+        make -j"$(nproc)" qnx-check QNX_CPU=x86
+      payload-x86: build/x86/nbt-android-auto-qnx

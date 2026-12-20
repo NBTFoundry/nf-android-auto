@@ -18,6 +18,7 @@
 #include "daemon_bridge.hpp"
 #include "daemon_log.hpp"
 #include "daemon_settings.hpp"
+#include "nbt/app/projection.hpp"
 #include "daemon_status.hpp"
 #include "listener_watch.hpp"
 #include "nbt/app/clock.hpp"
@@ -242,7 +243,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     log_info("NBT Manager opened no port for the phone (net): not started");
     return 1;
   }
-  if (!aa::add_env(&settings, aa::kKeepPfVar, "1") || !aa::add_env(&settings, aa::kPfAutoVar, "0")) {
+  if (!aa::add_env(&settings, aa::kKeepPfVar, "1") ||
+      !aa::add_env(&settings, aa::kPfAutoVar, "0")) {
     return 1;
   }
   /* The cluster's protocol from the car itself (seam S13), never a setting. */
@@ -346,6 +348,9 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     if (!aa::add_env(&settings, aa::kAccessoryFdVar, fd)) return 1;
     daemon.pass_fd(aa::kDaemonAccessoryFd, accessory_fd);
     log_info("USB: through the manager (daemon fd %d)", aa::kDaemonAccessoryFd);
+  } else if (!nbt::app::projection.wireless) {
+    log_info("wired projection requires the Manager USB accessory channel");
+    return 1;
   } else if (accessory && !aa::add_env(&settings, aa::kAccessoryFdVar, "")) {
     return 1;
   }
@@ -358,14 +363,18 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     const char *cap, *var;
     int fd;
     const char* what;
-  } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi"},
-               {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links"},
-               {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies"},
-               {"capture", aa::kCaptureFdVar, aa::kDaemonCaptureFd, "favourites bar"}};
+    bool enabled;
+  } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi", nbt::app::projection.wireless},
+               {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links",
+                nbt::app::projection.wireless},
+               {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies", true},
+               {"capture", aa::kCaptureFdVar, aa::kDaemonCaptureFd, "favourites bar",
+                nbt::app::projection.screen_windows}};
   for (size_t i = 0; i < sizeof(links) / sizeof(links[0]); ++i) {
     int link_fd = -1;
     const char* given = getenv(links[i].var);
-    if (lc.has_cap(links[i].cap) && given && nbt::app::parse_int_range(given, 3, 1023, &link_fd)) {
+    if (links[i].enabled && lc.has_cap(links[i].cap) && given &&
+        nbt::app::parse_int_range(given, 3, 1023, &link_fd)) {
       char fd[4];
       snprintf(fd, sizeof(fd), "%d", links[i].fd);
       if (!aa::add_env(&settings, links[i].var, fd)) return 1;
@@ -382,7 +391,9 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   int picture = 0, overlay = 0, bar = 0;
   if (lc.panel_surfaces(&picture, &overlay, &bar) &&
       picture == static_cast<int>(aa::kPanelPicture) &&
-      overlay == static_cast<int>(aa::kPanelOverlay) && bar == static_cast<int>(aa::kPanelBar)) {
+      (nbt::app::projection.screen_windows ? overlay == static_cast<int>(aa::kPanelOverlay) &&
+                                                 bar == static_cast<int>(aa::kPanelBar)
+                                           : overlay == 0 && bar == 0)) {
     char panel[40], surface[8];
     snprintf(panel, sizeof(panel), "%d,%d,%d", picture, overlay, bar);
     snprintf(surface, sizeof(surface), "%d", picture);
@@ -391,6 +402,9 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
       return 1;
     }
     log_info("panel: composed by the manager (surfaces %s)", panel);
+  } else if (!nbt::app::projection.screen_windows) {
+    log_info("projection requires a Manager panel grant");
+    return 1;
   } else if (getenv(aa::kPanelVar) && !aa::add_env(&settings, aa::kPanelVar, "")) {
     return 1;
   }

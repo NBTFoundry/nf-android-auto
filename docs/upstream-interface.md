@@ -18,6 +18,13 @@ The adapter ignores what it does not know (a state it has no label for, a
 newer field), so a newer daemon behind this adapter loses features, never
 the start.
 
+## S26. Projection capabilities
+
+The SDK supplies projection limits and window availability. The daemon
+uses them for video negotiation, display sizing, optional windows, capture
+and cluster video. The adapter checks the Manager panel and USB grants.
+See [original NBT](original-nbt.md) for the validation boundary.
+
 ## Start and stop
 
 | What | How |

@@ -292,7 +292,7 @@ $(OBJ_DIR)/qnx/%.o: %.cpp $(call stamp,qnx)
 	$(QNX_COMPILE) -MMD -MP -c $< -o $@
 
 $(QNX_ADAPTER)-unstripped: $(call objs,qnx,$(APP_SRC)) $(NBT_SDK_TEXT_QNX_LIBS)
-	$(call nbt_qnx_link,$@,$(filter %.o %.a,$^),$(NBT_SDK_QNX_LDLIBS))
+	$(call nbt_qnx_link,$@,$(filter %.o %.a,$^),$(if $(NBT_SDK_SCREEN),$(NBT_SDK_QNX_LDLIBS),$(NBT_SDK_PROJECTION_LDLIBS)))
 
 $(QNX_ADAPTER): $(QNX_ADAPTER)-unstripped
 	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<
@@ -312,7 +312,7 @@ AAD_CSRCS := $(call aad_var,CSRCS)
 AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_SRCS)) $(patsubst %.c,$(OBJ_DIR)/qnx-aad/%.o,$(AAD_CSRCS))
 # src/compat: QNX headers the NBT toolchain lacks (net/bpf.h, ifaddrs.h).
 AAD_INC := -I$(AAD_DIR)/include -I$(AAD_DIR)/src -Isrc/compat
-AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -lm
+AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib $(NBT_SDK_PROJECTION_LDLIBS)
 # NBT_MOST_BRIDGE: its MOST client over the manager's socket when granted
 # (seam S6), with the SDK's copy of the record codec (nbt/most_wire.h, linked
 # from the SDK's library). NBT_SDK_VIDEO: its video through the SDK's decoder
@@ -341,7 +341,7 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib -lsocket -lscreen -
 # NBT_WIFI_RETRY: the wireless start answers a phone that starts over at once,
 # tries first the handshake variant that last connected, and registers the
 # Bluetooth service again for a phone stuck on a start of its own (seam S25).
-AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
+AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -include nbt/app/projection.hpp $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
 	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_WIFI_RETRY -DNBT_MANAGER_ONLY \
@@ -382,7 +382,7 @@ qnx: $(QNX_APP)
 # exist there. The daemon reaches the car only through NBT Manager (seam S17):
 # it needs no library beyond these (no io-usb, A2I or OpenSSL).
 QNX65_SP1_SYSROOT ?= $(HOME)/src/tools/qnx-6.5sp1-tools/sdk/target/qnx6
-QNX_DAEMON_NEEDED := libsocket.so.3 libscreen.so.1 libm.so.2 libc.so.3
+QNX_DAEMON_NEEDED := libsocket.so.3 $(if $(NBT_SDK_SCREEN),libscreen.so.1) libm.so.2 libc.so.3
 qnx-check: qnx
 	@$(PYTHON) tools/check_needed.py --readelf $(NBT_MOD_READELF) $(QNX_DAEMON)-unstripped $(QNX_DAEMON_NEEDED)
 	@if test -d "$(QNX65_SP1_SYSROOT)"; then \
@@ -397,7 +397,7 @@ qnx-check: qnx
 # daemon on SP1 and that a user start runs the daemon's own start-up (its own
 # log, /dev/shmem/nbt-aad.log), which then ends without sockets. The control port is the host tests' and the car's. ---
 VM_DIR := $(BUILD_DIR)/vm
-VM_SP1_LIB := $(QNX65_SP1_SYSROOT)/armle-v7/lib
+VM_SP1_LIB := $(QNX65_SP1_SYSROOT)/$(QNX_CPU)/lib
 VM_RUN := $(NBT_SDK_ROOT)/tools/qnx65-vm/run.sh
 # mkifs rewrites executables, which would drop the appended daemon; run.sh
 # keeps "*-bundle" files byte for byte, as the manager installs them.
@@ -412,6 +412,13 @@ vm_background = -c "$(1) &" -c "waitfor /none $(2)" -c "slay -s TERM $(VM_APP)" 
 vm-test: $(QNX_APP)
 	@mkdir -p $(VM_DIR)
 	cp $(QNX_APP) $(VM_DIR)/$(VM_APP)
+ifeq ($(QNX_CPU),x86)
+	QNX_CPU=x86 QEMU_RUN_SECS=60 $(VM_RUN) \
+		$(call vm_background,NBT_LAUNCH=check $(VM_ENV) $(VM_APP),5,1) \
+		-c "NBT_LAUNCH=user $(VM_ENV) $(VM_USER_ENV) $(VM_APP)" \
+		-x 'check: /dev/shmem/nbt-aad loads on this head unit' \
+		-x 'wired projection requires the Manager USB accessory channel' $(VM_DIR)/$(VM_APP)
+else
 	cp $(AAD_DIR)/lib/liba2i_client.so $(VM_DIR)/liba2i_client.so
 	cp $(AAD_DIR)/lib/libssl.so $(VM_DIR)/libssl.so.2
 	cp $(AAD_DIR)/lib/libcrypto.so $(VM_DIR)/libcrypto.so.2
@@ -425,9 +432,12 @@ vm-test: $(QNX_APP)
 		$(VM_DIR)/$(VM_APP) $(VM_DIR)/liba2i_client.so $(VM_DIR)/libssl.so.2 $(VM_DIR)/libcrypto.so.2 \
 		$(VM_SP1_LIB)/libusbdi.so.2 $(QNX65_SP1_SYSROOT)/armle-v7/bin/cat
 
+endif
+
 # --- The signed package ---
 PACKAGE_INPUT ?= $(QNX_APP)
-PACKAGE := $(BUILD_DIR)/android-auto-$(APP_VERSION).nbt
+PACKAGE := $(BUILD_DIR)/android-auto-$(APP_VERSION)$(if $(filter x86,$(QNX_CPU)),-x86).nbt
+PACKAGE_PLATFORM := $(if $(filter x86,$(QNX_CPU)),--platform qnx6.5-x86)
 PACKAGE_ARGS := release/package.args
 
 package-args:
@@ -438,7 +448,7 @@ package: $(PACKAGE_INPUT) check-protocol
 	@test -f "$(NBT_MGR_DIR)/tools/package.py" || { echo "NBT_MGR_DIR=$(NBT_MGR_DIR) has no tools/package.py"; exit 1; }
 	@test -n "$(APP_VERSION)" -a -n "$(APP_SEQ)" || { echo "APP_VERSION and APP_SEQ must be given"; exit 1; }
 	rm -f $(PACKAGE)
-	$(PYTHON) $(NBT_MGR_DIR)/tools/package.py @$(PACKAGE_ARGS) \
+	$(PYTHON) $(NBT_MGR_DIR)/tools/package.py @$(PACKAGE_ARGS) $(PACKAGE_PLATFORM) \
 		--version "$(APP_VERSION)" --sequence "$(APP_SEQ)" --key "$(APP_KEY)" \
 		--output $(PACKAGE) $(PACKAGE_INPUT)
 

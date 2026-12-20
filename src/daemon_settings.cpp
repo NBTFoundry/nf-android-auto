@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "daemon_settings.hpp"
+#include "nbt/app/projection.hpp"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -89,6 +90,7 @@ unsigned setting_rows(const SettingRow** rows) {
 }
 
 const char* connection_mode(const char* choice) {
+  if (!nbt::app::projection.wireless) return "usb";
   if (choice &&
       (!strcmp(choice, "usb") || !strcmp(choice, "wifi-direct") || !strcmp(choice, "wifi-hotspot")))
     return choice;
