@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 SHELL := /bin/bash
 
-BUILD_DIR ?= build
+# QNX_CPU=x86: the original NBT (prototype, docs/original-nbt.md), its own folder.
+BUILD_DIR ?= $(if $(filter x86,$(QNX_CPU)),build/x86,build)
 OBJ_DIR := $(BUILD_DIR)/obj
 
 # Releases: the vX.Y.Z tag gives the version and the sequence (release.yml).
