@@ -341,8 +341,18 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
    * S17). */
   int accessory_fd = -1;
   const char* accessory = getenv(aa::kAccessoryFdVar);
-  if (lc.has_cap("accessory") && accessory &&
-      nbt::app::parse_int_range(accessory, 3, 1023, &accessory_fd)) {
+  const bool usb_granted = lc.has_cap("accessory") && accessory &&
+                           nbt::app::parse_int_range(accessory, 3, 1023, &accessory_fd);
+  int picture = 0, overlay = 0, bar = 0;
+  const bool panel_granted = lc.panel_surfaces(&picture, &overlay, &bar);
+  if (!nbt::app::projection.screen_windows) {
+    log_info("wired preflight: USB=%s panel=%d,%d,%d audio=%s mixer=%s mic=%s",
+             usb_granted ? "granted" : "missing", panel_granted ? picture : 0, overlay, bar,
+             asound[0] ? "available" : "missing",
+             getenv("NBT_AUDIO_MIXER") ? "configured" : "missing",
+             mic_fd >= 0 ? "granted" : "missing");
+  }
+  if (usb_granted) {
     char fd[4];
     snprintf(fd, sizeof(fd), "%d", aa::kDaemonAccessoryFd);
     if (!aa::add_env(&settings, aa::kAccessoryFdVar, fd)) return 1;
@@ -388,9 +398,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
    * the daemon's own surfaces, it runs no LayerManagerControl for them (seam
    * S11). Otherwise (another application has them) nothing places them
    * (seam S17). */
-  int picture = 0, overlay = 0, bar = 0;
-  if (lc.panel_surfaces(&picture, &overlay, &bar) &&
-      picture == static_cast<int>(aa::kPanelPicture) &&
+  if (panel_granted && picture == static_cast<int>(aa::kPanelPicture) &&
       (nbt::app::projection.screen_windows ? overlay == static_cast<int>(aa::kPanelOverlay) &&
                                                  bar == static_cast<int>(aa::kPanelBar)
                                            : overlay == 0 && bar == 0)) {
