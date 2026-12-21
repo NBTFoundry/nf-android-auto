@@ -65,3 +65,33 @@ and camera notifications. The complete phone session needs a parked unit.
    Select on sustained latency, CPU use and safe display ownership.
 5. Wireless, screenshots, favourite capture and secondary displays remain
    unavailable on the original NBT. Verify Evo modes before publication.
+
+## Wireless feasibility
+
+[Google's wireless requirements](https://support.google.com/androidauto/answer/6348019?hl=en)
+call for a phone with 5 GHz Wi-Fi. The [Marvell 88W8688 brief](https://deviwiki.com/files/Marvell/88W8688.pdf)
+lists 802.11a at 5 GHz and b/g at 2.4 GHz. Silicon support alone cannot
+confirm the fitted RF front end, channel policy or AP firmware on a BMW unit.
+
+The Manager original NBT inventory identifies an AP-only Marvell configuration.
+With WLAN enabled, iDrive owns `uap0` and DHCP. The Manager phone service
+already reads the AP name and key via uaputl. A phone joining this AP does
+not need Wi-Fi Direct. The other half of the connection is Bluetooth.
+
+The pinned NBT-AAD milestone-7 sources describe the required handoff.
+`bluetooth_manager.cpp` uses BSS_GAP and the Manager SPP channel on Evo.
+`wireless_setup.cpp` sends the start endpoint, then AP credentials, BSSID
+and security type. The original NBT uses Harman's connectivity process
+and has no verified AA service registration or serial link handoff.
+Ordinary hands-free pairing alone is insufficient.
+
+1. With WLAN already enabled, record the operating channel, security type,
+   DHCP lease success and local TCP reachability to port 5277 through a
+   Manager grant. Keep SSIDs, keys and phone addresses out of reports.
+2. Check the original stack for an AA service record and bidirectional
+   RFCOMM access while normal calls remain available. Expose that link via
+   Manager's existing SPP service. Reuse its Wi-Fi service for live AP facts.
+3. Exercise the existing wireless handshake and reconnect tests, then verify
+   on a phone that joins, starts projection, disconnects and reconnects.
+   Measure latency under audio load. Keep the wireless capability off until
+   the radio, Bluetooth control path and TCP session all pass.

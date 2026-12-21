@@ -417,6 +417,7 @@ ifeq ($(QNX_CPU),x86)
 		$(call vm_background,NBT_LAUNCH=check $(VM_ENV) $(VM_APP),5,1) \
 		-c "NBT_LAUNCH=user $(VM_ENV) $(VM_USER_ENV) $(VM_APP)" \
 		-x 'check: /dev/shmem/nbt-aad loads on this head unit' \
+		-x 'wired preflight: USB=missing panel=.* audio=.* mixer=.* mic=' \
 		-x 'wired projection requires the Manager USB accessory channel' $(VM_DIR)/$(VM_APP)
 else
 	cp $(AAD_DIR)/lib/liba2i_client.so $(VM_DIR)/liba2i_client.so
