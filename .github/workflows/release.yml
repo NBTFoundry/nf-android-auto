@@ -35,7 +35,7 @@ jobs:
 
   release:
     needs: pins
-    uses: NBTFoundry/manager/.github/workflows/app-release.yml@9407108545656f9f26b2f560cba42b0e5738f604 # manager 0.50.3: original NBT packages (build-x86), SDK-free nbt-verify
+    uses: NBTFoundry/manager/.github/workflows/app-release.yml@599a5e0b29dce32695edccb599fde102a70f000f # manager 0.51.0: package-args-x86
     permissions:
       contents: write
       packages: read
@@ -52,3 +52,4 @@ jobs:
         fi
         make -j"$(nproc)" qnx-check QNX_CPU=x86
       payload-x86: build/x86/nbt-android-auto-qnx
+      package-args-x86: release/package-x86.args
