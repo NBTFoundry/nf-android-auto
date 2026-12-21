@@ -35,17 +35,17 @@ make -C ../sdk test-software-video
 make -C ../sdk vm-software-video QNX_CPU=x86
 ```
 
-The x86 daemon imports libc, libm and libsocket. Its SDK backend decodes
-H.264 with OpenH264 and presents centred 800×480 frames at up to 30 fps.
+The x86 daemon imports libc, libm and libsocket. The SDK tries NVIDIA
+H.264 decoding by default and falls back to OpenH264. It presents centred
+800×480 frames at up to 30 fps.
 Manager grants a picture-only panel (1282,0,0) and controls visibility.
 Startup requires the USB accessory channel and the new panel grant. Evo
 keeps its existing Screen windows, decoder, overlays and transport choices.
 
-For a bench comparison set `NBT_VIDEO_NVVA=1` in the adapter environment
-before launch. The daemon inherits it. Watch for `NVVA first frame read back`
-and any switch to OpenH264. The SDK owns the experimental NVIDIA decoder,
-reference surfaces and CPU readback. See the SDK video guide for stream
-limits. Leave the variable unset for the software baseline.
+Watch for `NVVA first frame read back` and any switch to OpenH264.
+For software-only playback set `NBT_VIDEO_NVVA=0` in the adapter environment
+before launch. The daemon inherits it. Unset it to restore automatic selection.
+See the SDK video guide for the experimental NVIDIA decoder's stream limits.
 
 For local packages use the same APP_VERSION and APP_SEQ with both builds.
 The original NBT package has an -x86 suffix. No original NBT release yet.
