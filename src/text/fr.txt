@@ -28,4 +28,5 @@ restart = Redémarrer Android Auto
 connection = Connexion : {1}
 wifi_direct = Wi-Fi Direct
 wifi_hotspot = Point d'accès Wi-Fi (CarPlay)
+wifi_car_test = Wi-Fi de la voiture (test)
 usb = USB

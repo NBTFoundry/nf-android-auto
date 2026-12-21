@@ -6,7 +6,7 @@
 namespace aa {
 namespace {
 
-const char* const kRows[26 * 7] = {
+const char* const kRows[27 * 7] = {
     "Starting", "D\303\251marrage", "Wird gestartet", "Avvio", "Iniciando", "\346\255\243\345\234\250\345\220\257\345\212\250", "\350\265\267\345\213\225\344\270\255",  // starting
     "Running", "En marche", "L\303\244uft", "In esecuzione", "En marcha", "\350\277\220\350\241\214\344\270\255", "\345\256\237\350\241\214\344\270\255",  // running
     "Connected (Wi-Fi)", "Connect\303\251 (Wi-Fi)", "Verbunden (WLAN)", "Connesso (Wi-Fi)", "Conectado (Wi-Fi)", "\345\267\262\350\277\236\346\216\245\357\274\210Wi-Fi\357\274\211", "\346\216\245\347\266\232\346\270\210\343\201\277\357\274\210Wi-Fi\357\274\211",  // connected_wifi
@@ -32,11 +32,12 @@ const char* const kRows[26 * 7] = {
     "Connection: {1}", "Connexion : {1}", "Verbindung: {1}", "Connessione: {1}", "Conexi\303\263n: {1}", "\350\277\236\346\216\245\346\226\271\345\274\217\357\274\232{1}", "\346\216\245\347\266\232\346\226\271\346\263\225\357\274\232{1}",  // connection
     "Wi-Fi Direct", "Wi-Fi Direct", "Wi-Fi Direct", "Wi-Fi Direct", "Wi-Fi Direct", "Wi-Fi Direct", "Wi-Fi Direct",  // wifi_direct
     "Wi-Fi hotspot (CarPlay)", "Point d'acc\303\250s Wi-Fi (CarPlay)", "WLAN-Hotspot (CarPlay)", "Hotspot Wi-Fi (CarPlay)", "Punto de acceso Wi-Fi (CarPlay)", "Wi-Fi \347\203\255\347\202\271\357\274\210CarPlay\357\274\211", "Wi-Fi\343\203\233\343\203\203\343\203\210\343\202\271\343\203\235\343\203\203\343\203\210\357\274\210CarPlay\357\274\211",  // wifi_hotspot
+    "Car Wi-Fi (test)", "Wi-Fi de la voiture (test)", "Fahrzeug-WLAN (Test)", "Wi-Fi dell'auto (test)", "Wi-Fi del coche (prueba)", "\350\275\246\350\276\206 Wi-Fi\357\274\210\346\265\213\350\257\225\357\274\211", "\350\273\212\343\201\256Wi-Fi\357\274\210\343\203\206\343\202\271\343\203\210\357\274\211",  // wifi_car_test
     "USB", "USB", "USB", "USB", "USB", "USB", "USB",  // usb
 };
 
 }  // namespace
 
-const ::nbt::ui::Catalog kTexts = {kRows, 26u};
+const ::nbt::ui::Catalog kTexts = {kRows, 27u};
 
 }  // namespace aa

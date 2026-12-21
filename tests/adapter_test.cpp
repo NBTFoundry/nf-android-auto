@@ -14,6 +14,7 @@
 #include "daemon_status.hpp"
 #include "listener_watch.hpp"
 #include "phone_page.hpp"
+#include "nbt/app/projection.hpp"
 #include "nbt/app/settings.hpp"
 
 namespace {
@@ -50,14 +51,17 @@ int flag(const aa::DaemonSettings& s, const char* name) {
   return -1;
 }
 
+/* NBT_TEST_ORIGINAL_NBT (make's adapter-test-nbt): as on the original NBT. */
+const bool kEvo = nbt::app::projection.wireless;
+
 void test_defaults() {
   nbt::app::Settings none;
   aa::DaemonSettings s;
   CHECK(aa::daemon_settings(none, &s));
   CHECK(has_env(s, "NBT_AUDIO_MODE=bt"));
   CHECK(has_env(s, "NBT_ALT_WIFI=DIRECT"));
-  CHECK(has_env(s, "NBT_USB=0"));
-  CHECK(!has_var(s, "NBT_VEHICLE")); /* auto: the daemon reads carplay.ini */
+  CHECK(has_env(s, kEvo ? "NBT_USB=0" : "NBT_USB=1")); /* the original NBT: USB */
+  CHECK(!has_var(s, "NBT_VEHICLE"));                   /* auto: the daemon reads carplay.ini */
   CHECK(flag(s, "show-drivemode") == 0);
   CHECK(flag(s, "favourite-bar.disabled") == 0); /* bar on */
   CHECK(s.env[s.env_count] == NULL);
@@ -119,6 +123,36 @@ void test_connection() {
   CHECK(strcmp(aa::connection_text("usb"), "USB") == 0);
   CHECK(strcmp(aa::connection_text("wifi-hotspot"), "Wi-Fi hotspot (CarPlay)") == 0);
   CHECK(strcmp(aa::connection_text(NULL), "Wi-Fi Direct") == 0);
+}
+
+/* The original NBT: no Wi-Fi Direct, its access point only when chosen. */
+void test_connection_original_nbt() {
+  nbt::app::Settings chosen;
+  aa::DaemonSettings s;
+  const char* const usb[] = {"auto", "wifi-direct", "usb", "bogus"};
+  for (int count = 0; count < 3; ++count) { /* no pairings, two, an old manager */
+    if (count < 2)
+      CHECK(setenv("NBT_WIFI_PHONE_COUNT", count ? "2" : "0", 1) == 0);
+    else
+      CHECK(unsetenv("NBT_WIFI_PHONE_COUNT") == 0);
+    for (size_t i = 0; i < sizeof(usb) / sizeof(usb[0]); ++i) {
+      CHECK(strcmp(aa::connection_mode(usb[i]), "usb") == 0);
+      CHECK(chosen.set("connection", usb[i]));
+      CHECK(aa::daemon_settings(chosen, &s));
+      CHECK(has_env(s, "NBT_USB=1") && has_env(s, "NBT_ALT_WIFI=DIRECT"));
+    }
+    CHECK(strcmp(aa::connection_mode(NULL), "usb") == 0);
+    CHECK(strcmp(aa::connection_mode("wifi-hotspot"), "wifi-hotspot") == 0);
+    CHECK(chosen.set("connection", "wifi-hotspot"));
+    CHECK(aa::daemon_settings(chosen, &s));
+    CHECK(has_env(s, "NBT_USB=0") && has_env(s, "NBT_ALT_WIFI=CARPLAY"));
+  }
+  CHECK(strcmp(aa::connection_text("auto"), "USB") == 0);
+  CHECK(strcmp(aa::connection_text("wifi-direct"), "USB") == 0);
+  CHECK(strcmp(aa::connection_text("wifi-hotspot"), "Car Wi-Fi (test)") == 0);
+  nbt::ui::set_language(nbt::ui::kGerman);
+  CHECK(strcmp(aa::connection_text("wifi-hotspot"), "Fahrzeug-WLAN (Test)") == 0);
+  nbt::ui::set_language(nbt::ui::kEnglish);
 }
 
 /* Every choice of every row gives the daemon something. */
@@ -185,7 +219,8 @@ void test_status() {
   CHECK(strcmp(aa::status_label("connected|1|0|1|wifi"), "Connected (Wi-Fi)") == 0);
   CHECK(strcmp(aa::tr(aa::status_of("connected|1|0|1|wifi")), "Verbunden (WLAN)") == 0);
   CHECK(strcmp(aa::connection_text("usb"), "USB") == 0);
-  CHECK(strcmp(aa::connection_text("wifi-hotspot"), "WLAN-Hotspot (CarPlay)") == 0);
+  CHECK(strcmp(aa::connection_text("wifi-hotspot"),
+               kEvo ? "WLAN-Hotspot (CarPlay)" : "Fahrzeug-WLAN (Test)") == 0);
   nbt::ui::set_language(nbt::ui::kEnglish);
   const struct {
     const char* record;
@@ -363,7 +398,8 @@ void test_bridge_words() {
   CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":1023}}", 0,
                 "camera 1023"));
   CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":13}}", 0, "camera 0"));
-  CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":835}}", 0, "camera 835"));
+  CHECK(
+      word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":835}}", 0, "camera 835"));
   CHECK(b.car_view());
   CHECK(word_is(b, B::kContext, "{\"graphicalContext\":{\"visibleContext\":13}}", 0, "camera 0"));
   CHECK(!b.car_view());
@@ -504,7 +540,11 @@ void test_listener_watch() {
 int main() {
   test_defaults();
   test_choices();
-  test_connection();
+  if (kEvo) {
+    test_connection();
+  } else {
+    test_connection_original_nbt();
+  }
   test_every_choice();
   test_flags_on_disk();
   test_status();
@@ -517,6 +557,6 @@ int main() {
     fprintf(stderr, "%d adapter checks failed\n", g_failures);
     return 1;
   }
-  printf("adapter unit tests passed\n");
+  printf("adapter unit tests passed (%s)\n", kEvo ? "NBT Evo" : "original NBT");
   return 0;
 }

@@ -1,0 +1,60 @@
+# Written by tools/package_args.py from release/package.base, src/settings.def and
+# the pinned NBT-AAD's version (make package-args): the package description for
+# tools/package.py, one argument per line. `make package` and the release workflow
+# add the version, sequence, key, output and executable.
+--property
+NBT-AAD|1.9.133
+--app
+android-auto
+--compat
+nbt_6.5_armv7
+--bridge
+1.22
+--bridge-uses
+hold,net
+--bridge-optional
+status,car-data,companion,most,touch,controller,mic,panel,someip,dsi,accessory,wifi,spp,tap,capture
+--bridge-cds
+driving.gear,sensors.PDCStatus,vehicle.dayNightChangeOver,driving.mode,driving.mode35up,driving.DSCActive,hmi.graphicalContext,communication.callStatus0,communication.callStatus1,navigation.guidanceStatus
+--bridge-net
+tcp:5277@uap0+wfd0
+--bridge-most
+rx:15.*.*,rx:05.00.621,rx:05.00.626,rx:05.00.228,rx:05.00.CB5,rx:52.00.440,rx:52.00.CFF,rx:CD.01.C00,rx:CD.01.203,rx:20.*.C08,rx:82.00.*,tx:82.00.*,ctl:15.02
+--bridge-someip
+kombi:b006:0002-0004+0009-000c+000e+0010,kombi:b00e:0001-0005+0007-000b
+--bridge-dsi
+BSS_GAP.SGBluetoothGap:35.0:13+18+2e-2f:80000000-80000001+80000007-8000000b,Nuance_ATP_Audio_Service.DSCPSpeechHandsfreeAudio:1.0:3-4:-
+--bridge-tap
+udp:30567@vlan73,tcp:30502@vlan73
+--property
+Licence|PolyForm Noncommercial 1.0.0
+--text
+Android Auto for NBT Manager.
+--text
+Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD
+--text
+(https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
+--icon
+release/icon.png
+--name
+Android Auto
+--setting
+audio|Audio|bluetooth|bluetooth,native
+--setting
+connection|Connection|auto|auto,wifi-hotspot,usb
+--setting
+phone_gps|Use the phone's GPS|off|off,on
+--setting
+wheel_media|LCI wheel media keys|auto|auto,on
+--setting
+cluster_nav|Turns in cluster/HUD|on|off,on
+--setting
+turn_timing|Show turns|any|any,time,distance
+--setting
+vehicle|Car make|auto|auto,bmw,toyota,mini,rollsroyce
+--setting
+drive_mode|Show drive mode changes|off|off,on
+--setting
+favourites|Favourites bar|on|on,off
+--setting
+menu|MENU opens iDrive|off|off,on

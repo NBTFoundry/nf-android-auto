@@ -7,14 +7,19 @@
 
 #include "aad_version.h" /* generated from the pinned daemon (Makefile) */
 #include "nbt/app/log.hpp"
+#include "nbt/app/projection.hpp"
 #include "nbt/ui/text.hpp"
 
 namespace aa {
 
 const char* connection_text(const char* setting) {
   setting = connection_mode(setting);
+  /* An opt-in hotspot is the original NBT's own access point, not CarPlay's. */
+  const TextId hotspot = nbt::app::projection.wireless_hotspot == nbt::app::kWirelessOptIn
+                             ? T_WIFI_CAR_TEST
+                             : T_WIFI_HOTSPOT;
   return tr(!setting                           ? T_WIFI_DIRECT
-            : !strcmp(setting, "wifi-hotspot") ? T_WIFI_HOTSPOT
+            : !strcmp(setting, "wifi-hotspot") ? hotspot
             : !strcmp(setting, "usb")          ? T_USB
                                                : T_WIFI_DIRECT);
 }

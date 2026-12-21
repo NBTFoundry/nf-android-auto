@@ -35,4 +35,7 @@ restart = Restart Android Auto
 connection = Connection: {1}
 wifi_direct = Wi-Fi Direct
 wifi_hotspot = Wi-Fi hotspot (CarPlay)
+# The original NBT's own access point (iDrive's, not CarPlay's): an
+# experimental choice.
+wifi_car_test = Car Wi-Fi (test)
 usb = USB

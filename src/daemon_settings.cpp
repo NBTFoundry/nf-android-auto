@@ -20,9 +20,12 @@ namespace {
 #define AA_FLAG true
 #define AA_SETTING(key, label, fallback, choices, kind, target, values) \
   {#key, label, fallback, choices, kind, target, values},
+/* The original NBT's package choices: connection_mode() applies them. */
+#define AA_CHOICES_X86(key, choices)
 const SettingRow kRows[] = {
 #include "settings.def"
 };
+#undef AA_CHOICES_X86
 #undef AA_SETTING
 #undef AA_FLAG
 #undef AA_ENV
@@ -90,10 +93,16 @@ unsigned setting_rows(const SettingRow** rows) {
 }
 
 const char* connection_mode(const char* choice) {
-  if (!nbt::app::projection.wireless) return "usb";
-  if (choice &&
-      (!strcmp(choice, "usb") || !strcmp(choice, "wifi-direct") || !strcmp(choice, "wifi-hotspot")))
-    return choice;
+  using nbt::app::projection;
+  // A transport this head unit has is honoured when chosen, an opt-in one
+  // (the original NBT's access point) only then; one it lacks is USB.
+  if (choice && !strcmp(choice, "usb")) return "usb";
+  if (choice && !strcmp(choice, "wifi-direct"))
+    return projection.wireless_direct != nbt::app::kWirelessAbsent ? choice : "usb";
+  if (choice && !strcmp(choice, "wifi-hotspot"))
+    return projection.wireless_hotspot != nbt::app::kWirelessAbsent ? choice : "usb";
+  // Automatic: Wi-Fi Direct where it is a default, never an opt-in transport.
+  if (projection.wireless_direct != nbt::app::kWirelessDefault) return "usb";
   const char* count = getenv("NBT_WIFI_PHONE_COUNT");
   // An old manager or unreadable metadata keeps the historical Wi-Fi default.
   return count && !strcmp(count, "0") ? "usb" : "wifi-direct";

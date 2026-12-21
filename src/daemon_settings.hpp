@@ -32,10 +32,15 @@ struct SettingRow {
 };
 unsigned setting_rows(const SettingRow** rows);
 
+/* The Connection setting as this head unit applies it: "usb", "wifi-direct"
+ * or "wifi-hotspot". A chosen transport the unit lacks is USB; "auto" (or
+ * none) picks only a default one (nbt/app/projection.hpp): never the original
+ * NBT's experimental access point, which only an explicit choice gives. */
+const char* connection_mode(const char* choice);
+
 /* Each row's value for the chosen choice; the row's default when the setting
  * is missing or not one of its choices. False only for a table that does not
  * fit or does not parse (tests/adapter_test.cpp checks the real one). */
-const char* connection_mode(const char* choice);
 bool daemon_settings(const nbt::app::Settings& chosen, DaemonSettings* out);
 
 /* One more NAME=value entry; false when it does not fit. */

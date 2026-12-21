@@ -33,6 +33,7 @@ enum TextId {
   T_CONNECTION,
   T_WIFI_DIRECT,
   T_WIFI_HOTSPOT,
+  T_WIFI_CAR_TEST,
   T_USB,
   kTextCount
 };

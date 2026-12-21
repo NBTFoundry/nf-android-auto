@@ -13,13 +13,19 @@
 //   AA_FLAG: target is a flag file in the data folder; values says, per
 //            choice, whether it exists ("1") or not ("0").
 // A choice's position in `choices` picks its value in `values`.
+//
+// AA_CHOICES_X86(key, choices): the original NBT's package offers only these
+// of the row's choices, its default among them (release/package-x86.args).
 
 AA_SETTING(audio, "Audio", "bluetooth", "bluetooth,native", AA_ENV, "NBT_AUDIO_MODE", "bt,browser")
 // Automatic chooses USB with no Manager Wi-Fi phone pairings, Wi-Fi Direct
 // otherwise. Explicit choices stay fixed. The CarPlay hotspot requires the
 // CarPlay licence. Up to 0.2: "wifi" (direct, carplay) and "usb" (off, on).
+// The original NBT has no Wi-Fi Direct: automatic is USB there, and its own
+// access point is an experimental choice (src/daemon_settings.cpp).
 AA_SETTING(connection, "Connection", "auto", "auto,wifi-direct,wifi-hotspot,usb", AA_ENV,
            "NBT_ALT_WIFI+NBT_USB", "DIRECT+0,DIRECT+0,CARPLAY+0,DIRECT+1")
+AA_CHOICES_X86(connection, "auto,wifi-hotspot,usb")
 AA_SETTING(phone_gps, "Use the phone's GPS", "off", "off,on", AA_ENV, "NBT_PHONE_GPS", "0,1")
 // The steering wheel's media keys to the phone: NBT-AAD turns them on by
 // itself with native audio (v1.9.125; off there would lose them), "on" adds

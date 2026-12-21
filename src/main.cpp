@@ -11,6 +11,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -236,6 +237,12 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     return 1;
   }
   if (!aa::apply_flags(settings, data_dir)) return 1;
+  /* Wireless where an automatic choice may go wireless (NBT Evo: Wi-Fi
+   * links always, as before), else only when chosen (the original NBT's
+   * access point, an experimental opt-in). */
+  const char* mode = aa::connection_mode(lc.settings().get("connection"));
+  const bool wireless = nbt::app::projection.wireless || strcmp(mode, "usb") != 0;
+  if (!nbt::app::projection.wireless) log_info("connection: %s", mode);
   /* The manager opened the daemon's port (capability `net`, required): the
    * daemon leaves the packet filter on and writes nothing into the car's own
    * rules (it forces both itself too, seam S17). */
@@ -358,7 +365,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     if (!aa::add_env(&settings, aa::kAccessoryFdVar, fd)) return 1;
     daemon.pass_fd(aa::kDaemonAccessoryFd, accessory_fd);
     log_info("USB: through the manager (daemon fd %d)", aa::kDaemonAccessoryFd);
-  } else if (!nbt::app::projection.wireless) {
+  } else if (!wireless) {
     log_info("wired projection requires the Manager USB accessory channel");
     return 1;
   } else if (accessory && !aa::add_env(&settings, aa::kAccessoryFdVar, "")) {
@@ -374,9 +381,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
     int fd;
     const char* what;
     bool enabled;
-  } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi", nbt::app::projection.wireless},
-               {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links",
-                nbt::app::projection.wireless},
+  } links[] = {{"wifi", aa::kWifiFdVar, aa::kDaemonWifiFd, "Wi-Fi", wireless},
+               {"spp", aa::kSppFdVar, aa::kDaemonSppFd, "Bluetooth serial links", wireless},
                {"tap", aa::kTapFdVar, aa::kDaemonTapFd, "traffic copies", true},
                {"capture", aa::kCaptureFdVar, aa::kDaemonCaptureFd, "favourites bar",
                 nbt::app::projection.screen_windows}};

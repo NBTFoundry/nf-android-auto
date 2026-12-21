@@ -28,4 +28,5 @@ restart = Android Autoを再起動
 connection = 接続方法：{1}
 wifi_direct = Wi-Fi Direct
 wifi_hotspot = Wi-Fiホットスポット（CarPlay）
+wifi_car_test = 車のWi-Fi（テスト）
 usb = USB

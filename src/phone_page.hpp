@@ -31,9 +31,9 @@ class PhonePage {
   nbt::app::Companion page_;
 };
 
-/* The Connection setting as the page words it: "Wi-Fi Direct", "Wi-Fi
- * hotspot (CarPlay)", "USB". */
-/* The connection setting's name, in the language shown. */
+/* The Connection setting as the page words it, in the language shown: "Wi-Fi
+ * Direct", "Wi-Fi hotspot (CarPlay)" (the original NBT: "Car Wi-Fi (test)"),
+ * "USB". */
 const char* connection_text(const char* setting);
 
 /* The NBT-AAD version this adapter carries ("1.9.120"). */

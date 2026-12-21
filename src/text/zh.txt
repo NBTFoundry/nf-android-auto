@@ -28,4 +28,5 @@ restart = 重启 Android Auto
 connection = 连接方式：{1}
 wifi_direct = Wi-Fi Direct
 wifi_hotspot = Wi-Fi 热点（CarPlay）
+wifi_car_test = 车辆 Wi-Fi（测试）
 usb = USB

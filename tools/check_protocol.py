@@ -126,6 +126,10 @@ def check_settings(upstream, errors):
             errors.append("%s: 1-6 distinct choices of [a-z0-9_-]{1,12}" % where)
         if row.default not in row.choices:
             errors.append("%s: default %r is not a choice" % (where, row.default))
+        if row.x86 is not None and (not row.x86 or len(set(row.x86)) != len(row.x86) or
+                                    not set(row.x86) <= set(row.choices) or row.default not in row.x86):
+            errors.append("%s: x86 choices %r: distinct choices of the row, its default among them" %
+                          (where, row.x86))
         if len(row.values) != len(row.choices):
             errors.append("%s: %d values for %d choices" % (where, len(row.values), len(row.choices)))
         if row.kind not in ("AA_ENV", "AA_FLAG"):

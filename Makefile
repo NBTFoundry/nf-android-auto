@@ -241,6 +241,7 @@ test: host check-protocol check-text
 	$(FAVOURITE_CAPTURE_TEST)
 	$(WIFI_RETRY_TEST)
 	$(WIFI_RECONNECT_TEST)
+	$(UNIT_TEST_NBT)
 	NF_AA_APP=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
 		$(PYTHON) -m unittest discover -s tests -v
 
@@ -257,7 +258,9 @@ test-upstream:
 # still in the pinned sources.
 check-protocol:
 	$(PYTHON) tools/check_protocol.py --upstream $(AAD_DIR)
-	$(PYTHON) tools/package_args.py --check release/package.base src/settings.def $(AAD_DIR) $(PACKAGE_ARGS)
+	$(PYTHON) tools/package_args.py --check release/package.base src/settings.def $(AAD_DIR) release/package.args
+	$(PYTHON) tools/package_args.py --check --x86 release/package.base src/settings.def $(AAD_DIR) \
+		release/package-x86.args
 
 # The phone page's texts (src/text/*.txt, seven languages) into src/aa_text.hpp
 # and src/aa_text.cpp, with the SDK's generator (its docs/ui.md, "Texts"):
@@ -435,14 +438,35 @@ else
 
 endif
 
+# --- Host: the adapter as on the original NBT (NBT_TEST_ORIGINAL_NBT,
+# nbt/app/projection.hpp), for the unit tests of that flavour. ---
+NBT_COMPILE = $(HOST_COMPILE) -DNBT_TEST_ORIGINAL_NBT
+UNIT_TEST_NBT := $(BUILD_DIR)/adapter-test-nbt
+
+$(OBJ_DIR)/host-nbt/%.o: %.cpp $(call stamp,host-nbt)
+	@mkdir -p $(dir $@)
+	$(NBT_COMPILE) -MMD -MP -c $< -o $@
+
+$(UNIT_TEST_NBT): $(call objs,host-nbt,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_TEXT_HOST_LIBS)
+	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
+host: $(UNIT_TEST_NBT)
+
+.PHONY: test-original-nbt
+test-original-nbt: $(UNIT_TEST_NBT)
+	$(UNIT_TEST_NBT)
+
 # --- The signed package ---
 PACKAGE_INPUT ?= $(QNX_APP)
 PACKAGE := $(BUILD_DIR)/android-auto-$(APP_VERSION)$(if $(filter x86,$(QNX_CPU)),-x86).nbt
 PACKAGE_PLATFORM := $(if $(filter x86,$(QNX_CPU)),--platform qnx6.5-x86)
-PACKAGE_ARGS := release/package.args
+# The original NBT's: the same, its settings' x86 choices (src/settings.def).
+PACKAGE_ARGS := release/package$(if $(filter x86,$(QNX_CPU)),-x86).args
 
 package-args:
-	$(PYTHON) tools/package_args.py release/package.base src/settings.def $(AAD_DIR) $(PACKAGE_ARGS)
+	$(PYTHON) tools/package_args.py release/package.base src/settings.def $(AAD_DIR) release/package.args
+	$(PYTHON) tools/package_args.py --x86 release/package.base src/settings.def $(AAD_DIR) \
+		release/package-x86.args
 
 package: $(PACKAGE_INPUT) check-protocol
 	@test -f "$(APP_KEY)" || { echo "APP_KEY must name the RSA signing key"; exit 1; }
@@ -464,5 +488,6 @@ DEPS := $(shell find $(OBJ_DIR) -name '*.d' 2>/dev/null)
 
 $(call nbt_stamp,$(call stamp,host),$(HOST_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,asan),$(ASAN_COMPILE),$(CXX))
+$(call nbt_stamp,$(call stamp,host-nbt),$(NBT_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,qnx),$(QNX_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
 $(call nbt_stamp,$(call stamp,qnx-aad),$(AAD_CXX_COMPILE) | $(AAD_C_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)

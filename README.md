@@ -156,7 +156,8 @@ both the release and `ci.yml` build against:
 
 `src/settings.def` is the one table: the manager's choices, and the `NBT_*`
 variable or flag file each gives the daemon. `make package-args` writes
-`release/package.args` from it; `make test` fails when either is stale or
+`release/package.args` and `release/package-x86.args` (the original NBT's
+choices, `AA_CHOICES_X86`) from it; `make test` fails when one is stale or
 names something the pinned daemon does not have.
 
 ## Moving the pin

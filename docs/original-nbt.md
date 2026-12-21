@@ -39,8 +39,9 @@ The x86 daemon imports libc, libm and libsocket. The SDK tries NVIDIA
 H.264 decoding by default and falls back to OpenH264. It presents centred
 800×480 frames at up to 30 fps.
 Manager grants a picture-only panel (1282,0,0) and controls visibility.
-Startup requires the USB accessory channel and the new panel grant. Evo
-keeps its existing Screen windows, decoder, overlays and transport choices.
+Startup requires the new panel grant and the USB accessory channel, unless
+Connection is `wifi-hotspot`. Evo keeps its existing Screen windows,
+decoder, overlays and transport choices.
 
 Watch for `NVVA first frame read back` and any switch to OpenH264.
 For software-only playback set `NBT_VIDEO_NVVA=0` in the adapter environment
@@ -63,8 +64,9 @@ and camera notifications. The complete phone session needs a parked unit.
    teardown. Check that the normal audio source still works after exit.
 4. Compare hardware candidates inside the SDK against this software baseline.
    Select on sustained latency, CPU use and safe display ownership.
-5. Wireless, screenshots, favourite capture and secondary displays remain
-   unavailable on the original NBT. Verify Evo modes before publication.
+5. Screenshots, favourite capture and secondary displays remain unavailable
+   on the original NBT; wireless is the opt-in test below. Verify Evo modes
+   before publication.
 
 ## Wireless feasibility
 
@@ -88,8 +90,16 @@ final DSI strings. Manager now implements both original NBT backends (on branch
 `nbt-x86-aa`): `wifi` reads live `uap0` credentials via `uaputl` and reports
 Wi-Fi Direct absent; `net` skips `wfd0`; `dsi` adapts `35.0` to `23.1` and
 accepts incoming `ServiceRequest` informs for app-registered SPP names while
-leaving stock BMW profiles untouched. `projection.wireless` stays off until
-physical hardware validation passes.
+leaving stock BMW profiles untouched.
+
+The SDK reports each transport (`nbt/app/projection.hpp`):
+`wireless_direct` is absent here, `wireless_hotspot` is `kWirelessOptIn`, and
+`wireless` (automatic choice) stays off. Connection offers `auto`,
+`wifi-hotspot` (phone page: Car Wi-Fi (test)) and `usb` (`AA_CHOICES_X86`,
+`release/package-x86.args`). `auto` and a `wifi-direct` left from Evo mean
+USB. `wifi-hotspot` runs the daemon's CarPlay-hotspot mode: AP name and key
+from the Manager `wifi` bridge, listener on `uap0` (172.16.222.1:5277), the
+start over `/dev/btspp0`.
 
 1. With WLAN already enabled, record the operating channel (the driver has
    5 GHz tables, while `uaputl` enforces 2.4 GHz and stock `hostapd.conf` uses
