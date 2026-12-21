@@ -79,18 +79,27 @@ already reads the AP name and key via uaputl. A phone joining this AP does
 not need Wi-Fi Direct. The other half of the connection is Bluetooth.
 
 The pinned NBT-AAD milestone-7 sources describe the required handoff.
-`bluetooth_manager.cpp` uses BSS_GAP and the Manager SPP channel on Evo.
-`wireless_setup.cpp` sends the start endpoint, then AP credentials, BSSID
-and security type. The original NBT uses Harman's connectivity process
-and has no verified AA service registration or serial link handoff.
-Ordinary hands-free pairing alone is insufficient.
+`bluetooth_manager.cpp` uses `BSS_GAP.SGBluetoothGap` `35.0` and the Manager
+`spp` channel on Evo. `wireless_setup.cpp` sends the start endpoint, then AP
+credentials, BSSID and security type. Static analysis shows the original NBT
+runs the same Harman WICOME / SCP stack with `BSS_GAP.SGBluetoothGap` `23.1`,
+dynamic USPP (`/dev/btspp0-3` via `ServiceConnect`), and no trailing padding on
+final DSI strings. Manager now implements both original NBT backends (on branch
+`nbt-x86-aa`): `wifi` reads live `uap0` credentials via `uaputl` and reports
+Wi-Fi Direct absent; `net` skips `wfd0`; `dsi` adapts `35.0` to `23.1` and
+accepts incoming `ServiceRequest` informs for app-registered SPP names while
+leaving stock BMW profiles untouched. `projection.wireless` stays off until
+physical hardware validation passes.
 
-1. With WLAN already enabled, record the operating channel, security type,
-   DHCP lease success and local TCP reachability to port 5277 through a
-   Manager grant. Keep SSIDs, keys and phone addresses out of reports.
-2. Check the original stack for an AA service record and bidirectional
-   RFCOMM access while normal calls remain available. Expose that link via
-   Manager's existing SPP service. Reuse its Wi-Fi service for live AP facts.
+1. With WLAN already enabled, record the operating channel (the driver has
+   5 GHz tables, while `uaputl` enforces 2.4 GHz and stock `hostapd.conf` uses
+   `hw_mode=b`, `channel=3`), security type, DHCP lease success and local TCP
+   reachability to port 5277 through a Manager grant. Keep SSIDs, keys and
+   phone addresses out of reports.
+2. Verify on a physical unit that `BSS_GAP.SGBluetoothGap` `23.1` accepts AA's
+   UUID registration (`type=0`), that Manager's `ServiceConnect` beats
+   `Connectivity`'s `ServiceReject` and creates `/dev/btspp0`, and that normal
+   HFP/A2DP calls remain unaffected.
 3. Exercise the existing wireless handshake and reconnect tests, then verify
    on a phone that joins, starts projection, disconnects and reconnects.
    Measure latency under audio load. Keep the wireless capability off until
