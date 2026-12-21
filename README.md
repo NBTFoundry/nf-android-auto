@@ -11,7 +11,7 @@
 > **Warning: installing or modifying this software can brick your head unit. Recovery may require professional service or replacement, at your expense. Provided AS IS; use at your own risk, subject to applicable law.** [Read the risk and liability disclaimer](DISCLAIMER.md).
 
 [NBT-AAD](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto), native
-Android Auto for BMW NBT Evo (iDrive 6) and the Toyota GR Supra, as an
+Android Auto for BMW NBT EVO (iDrive 6) and the Toyota GR Supra, as an
 application of [NBT Manager](https://github.com/NBTFoundry/manager): installed
 and updated from the phone, signed, health-checked and rolled back like every
 other application, with its settings in the manager.
