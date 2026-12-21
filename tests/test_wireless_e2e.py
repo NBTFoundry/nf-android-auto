@@ -19,8 +19,8 @@ choice there). A fake phone then does what a phone does:
   the TLS ClientHello. No phone TLS here: the test stops there.
 
 The phone's ServiceRequest names the service the daemon registered
-("AndroidAuto"): the manager's fake services are built here with that name
-(NF_AA_GAP_SERVICE, e.g. SPP, to try another).
+("AndroidAuto"); NF_AA_GAP_SERVICE=SPP tries the generic name a phone sends
+on Evo, which the manager accepts for the app's record.
 
 It runs in unprivileged network and mount namespaces (unshare -rnm): uap0 is
 a dummy interface there, so the daemon binds and filters as on the car and
@@ -281,21 +281,17 @@ class WirelessEndToEnd(unittest.TestCase):
             "NBT_TEST_DSI_SERVICES_LIBRARY": self.fake_services(),
             "NBT_FAKE_DSI_SERVICES_LOG": str(self.dsi_log),
             "NBT_FAKE_DSI_GAP_TRIGGER": "1",
+            "NBT_FAKE_DSI_GAP_SERVICE": GAP_SERVICE,
             "NBT_TEST_FIREWALL_LOG": str(Path(self.tmp) / "firewall.log"),
         })
         self.worker_env = dict(os.environ, **env)
 
     def fake_services(self):
-        """The manager's fake DSI services, the phone's ServiceRequest naming
-        GAP_SERVICE (the source names "AA", the manager's own tests' name)."""
-        source = (MGR_DIR / "tests/fake_dsi_services.c").read_text()
-        tail = 'append_dsi_str(req, sizeof(req), n, "AA", 0);'
-        self.assertEqual(source.count(tail), 1, "the fake's ServiceRequest moved: adapt this test")
-        c_file = Path(self.tmp) / "fake_dsi_services.c"
-        c_file.write_text(source.replace(tail, tail.replace('"AA"', '"%s"' % GAP_SERVICE)))
+        """The manager's fake DSI services, built from its source; the phone's
+        ServiceRequest names GAP_SERVICE (NBT_FAKE_DSI_GAP_SERVICE)."""
         library = Path(self.tmp) / "libfake_dsi_services.so"
         subprocess.run([os.environ.get("CC", "cc"), "-O1", "-fPIC", "-shared", "-pthread",
-                        c_file, "-o", library], check=True)
+                        MGR_DIR / "tests/fake_dsi_services.c", "-o", library], check=True)
         return str(library)
 
     def private(self, relative, text):
