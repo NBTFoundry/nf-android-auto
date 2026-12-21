@@ -344,11 +344,12 @@ AAD_LDLIBS := --gc-sections -rpath /opt/mm/lib:/lib:/usr/lib $(NBT_SDK_PROJECTIO
 # NBT_WIFI_RETRY: the wireless start answers a phone that starts over at once,
 # tries first the handshake variant that last connected, and registers the
 # Bluetooth service again for a phone stuck on a start of its own (seam S25).
-AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -include nbt/app/projection.hpp $(AAD_SEAMS) -DNBT_MOST_BRIDGE \
+AAD_SEAM_DEFS := -DNBT_MOST_BRIDGE \
 	-DNBT_SDK_VIDEO -DNBT_CONTROLLER_FEED -DNBT_SPEECH_MIX -DNBT_MIC_FEED -DNBT_MANAGED_PANEL \
 	-DNBT_SOMEIP_LINK -DNBT_CLUSTER_AUTO -DNBT_SDK_TLS -DNBT_DSI_BRIDGE -DNBT_USB_MANAGED -DNBT_CAR_LINK_MANAGED \
-	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_WIFI_RETRY -DNBT_MANAGER_ONLY \
-	-ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
+	-DNBT_CAR_PROFILE_SDK -DNBT_ROUTE_MANAGED -DNBT_AUDIO_ROUTE_SDK -DNBT_FAVOURITE_CAPTURE -DNBT_WIFI_RETRY -DNBT_MANAGER_ONLY
+AAD_CXX_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) -O2 -std=gnu++11 -w $(AAD_INC) -include nbt/app/projection.hpp $(AAD_SEAMS) \
+	$(AAD_SEAM_DEFS) -ffunction-sections -fdata-sections -idirafter $(NBT_SDK_ROOT)/include
 AAD_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -O2 -std=gnu99 -w -ffunction-sections -fdata-sections $(AAD_INC)
 
 $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.cpp $(call stamp,qnx-aad)
@@ -438,10 +439,27 @@ else
 
 endif
 
-# --- Host: the adapter as on the original NBT (NBT_TEST_ORIGINAL_NBT,
-# nbt/app/projection.hpp), for the unit tests of that flavour. ---
+# --- Host: the adapter and the real daemon as on the original NBT
+# (NBT_TEST_ORIGINAL_NBT, nbt/app/projection.hpp), for the unit tests of that
+# flavour and the wireless end-to-end test (tests/test_wireless_e2e.py) under
+# the real NBT Manager (NBT_MGR_DIR's test worker). The daemon is NBT-AAD's
+# sources as the QNX build lists them; tests/host_daemon stands in for what
+# only QNX has (mdev, Screen, process control) and usb_direct_host.cpp for
+# io-usb: none of it is on the wireless path. ---
 NBT_COMPILE = $(HOST_COMPILE) -DNBT_TEST_ORIGINAL_NBT
 UNIT_TEST_NBT := $(BUILD_DIR)/adapter-test-nbt
+HOST_ADAPTER_NBT := $(BUILD_DIR)/adapter-host-nbt
+HOST_AAD_NBT := $(BUILD_DIR)/nbt-aad-host-nbt
+HOST_APP_NBT := $(BUILD_DIR)/nbt-android-auto-host-nbt
+HOST_AAD_INC := $(BUILD_DIR)/host-aad-inc
+HOST_AAD_SRCS := $(filter-out src/mmr_launch.cpp src/cluster/video/bridge.cpp src/usb_direct.cpp,$(AAD_SRCS))
+HOST_AAD_OBJS := $(patsubst %.cpp,$(OBJ_DIR)/host-aad/%.o,$(HOST_AAD_SRCS)) \
+	$(patsubst %.c,$(OBJ_DIR)/host-aad/%.o,$(AAD_CSRCS)) \
+	$(addprefix $(OBJ_DIR)/host-aad/tests/,usb_direct_host.o host_daemon/stand_ins.o host_daemon/screen.o)
+HOST_AAD_CXX_COMPILE = $(CXX) -O1 -g -std=gnu++11 -w -DNBT_TEST_ORIGINAL_NBT $(AAD_INC) -Itests/host_daemon \
+	-I$(HOST_AAD_INC) -include nbt/app/projection.hpp $(AAD_SEAMS) $(AAD_SEAM_DEFS) \
+	-idirafter $(NBT_SDK_ROOT)/include
+HOST_AAD_C_COMPILE = $(CC) -O1 -g -std=gnu99 -w $(AAD_INC)
 
 $(OBJ_DIR)/host-nbt/%.o: %.cpp $(call stamp,host-nbt)
 	@mkdir -p $(dir $@)
@@ -450,11 +468,58 @@ $(OBJ_DIR)/host-nbt/%.o: %.cpp $(call stamp,host-nbt)
 $(UNIT_TEST_NBT): $(call objs,host-nbt,tests/adapter_test.cpp $(LIB_SRC)) $(NBT_SDK_TEXT_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
+$(HOST_ADAPTER_NBT): $(call objs,host-nbt,$(APP_SRC)) $(NBT_SDK_TEXT_HOST_LIBS)
+	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
+# QNX's sound header, for the types of src/audio/asound_device.cpp (the SDK's
+# host build does the same).
+$(HOST_AAD_INC)/sys/asoundlib.h: $(NBT_QNX)/include/sys/asoundlib.h
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(OBJ_DIR)/host-aad/%.o: $(AAD_DIR)/%.cpp $(HOST_AAD_INC)/sys/asoundlib.h $(call stamp,host-aad)
+	@mkdir -p $(dir $@)
+	$(HOST_AAD_CXX_COMPILE) -MMD -MP -c $< -o $@
+
+$(OBJ_DIR)/host-aad/%.o: $(AAD_DIR)/%.c $(call stamp,host-aad)
+	@mkdir -p $(dir $@)
+	$(HOST_AAD_C_COMPILE) -MMD -MP -c $< -o $@
+
+$(OBJ_DIR)/host-aad/tests/%.o: tests/%.cpp $(call stamp,host-aad)
+	@mkdir -p $(dir $@)
+	$(HOST_AAD_CXX_COMPILE) -MMD -MP -c $< -o $@
+
+$(OBJ_DIR)/host-aad/tests/%.o: tests/%.c $(call stamp,host-aad)
+	@mkdir -p $(dir $@)
+	$(HOST_AAD_C_COMPILE) -MMD -MP -c $< -o $@
+
+$(HOST_AAD_NBT): $(HOST_AAD_OBJS) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_TLS_HOST_LIBS)
+	$(CXX) $(HOST_AAD_OBJS) $(NBT_SDK_TLS_HOST_LIBS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-host.a -ldl -lpthread -lm -o $@
+
+# The daemon carries its sound library as on the car; native audio is not
+# what this build is for, so a placeholder.
+$(HOST_AAD_NBT)-asound: $(HOST_AAD_NBT)
+	printf 'host placeholder for nbt-asound.so\n' >$@.so
+	$(NBT_SDK_APPEND) $< $@.so $@
+
+$(HOST_APP_NBT): $(HOST_ADAPTER_NBT) $(HOST_AAD_NBT)-asound
+	$(NBT_SDK_APPEND) $(HOST_ADAPTER_NBT) $(HOST_AAD_NBT)-asound $@
+
 host: $(UNIT_TEST_NBT)
 
-.PHONY: test-original-nbt
+.PHONY: test-original-nbt test-wireless
 test-original-nbt: $(UNIT_TEST_NBT)
 	$(UNIT_TEST_NBT)
+
+# The manager's test worker, built into a folder of ours; the test builds its
+# fake DSI services itself. Needs unprivileged network and mount namespaces
+# (unshare -rnm), else it skips.
+NBT_MGR_BUILD ?= $(abspath $(BUILD_DIR))/manager-host
+test-wireless: $(HOST_APP_NBT)
+	$(MAKE) -C $(NBT_MGR_DIR) BUILD_DIR=$(NBT_MGR_BUILD) NBT_SDK_DIR=$(abspath $(NBT_SDK_ROOT)) \
+		$(NBT_MGR_BUILD)/managerd-test
+	NF_AA_WIRELESS_APP=$(abspath $(HOST_APP_NBT)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) \
+		NBT_MGR_BUILD=$(NBT_MGR_BUILD) $(PYTHON) -m unittest -v tests/test_wireless_e2e.py
 
 # --- The signed package ---
 PACKAGE_INPUT ?= $(QNX_APP)
@@ -489,5 +554,6 @@ DEPS := $(shell find $(OBJ_DIR) -name '*.d' 2>/dev/null)
 $(call nbt_stamp,$(call stamp,host),$(HOST_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,asan),$(ASAN_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,host-nbt),$(NBT_COMPILE),$(CXX))
+$(call nbt_stamp,$(call stamp,host-aad),$(HOST_AAD_CXX_COMPILE) | $(HOST_AAD_C_COMPILE),$(CXX) $(CC))
 $(call nbt_stamp,$(call stamp,qnx),$(QNX_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
 $(call nbt_stamp,$(call stamp,qnx-aad),$(AAD_CXX_COMPILE) | $(AAD_C_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)

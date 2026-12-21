@@ -30,6 +30,7 @@ and install NASM. Both targets build the same adapter and NBT-AAD revision.
 make qnx-check
 make qnx-check QNX_CPU=x86
 make test
+make test-wireless
 make vm-test QNX_CPU=x86
 make -C ../sdk test-software-video
 make -C ../sdk vm-software-video QNX_CPU=x86
@@ -100,6 +101,16 @@ The SDK reports each transport (`nbt/app/projection.hpp`):
 USB. `wifi-hotspot` runs the daemon's CarPlay-hotspot mode: AP name and key
 from the Manager `wifi` bridge, listener on `uap0` (172.16.222.1:5277), the
 start over `/dev/btspp0`.
+
+`make test-wireless` runs that path on the host: the real Manager worker
+(`managerd-test`, fake GAP 23.1 and `uaputl`), the adapter and the daemon
+built as the original NBT, in unprivileged network and mount namespaces. A
+fake phone gets the ServiceConnect link (a pseudo-terminal), the start and AP
+facts, connects from 172.16.222.100 and stops after the daemon's TLS
+ClientHello. Its ServiceRequest names the registered service `AndroidAuto`.
+Evo phones name `SPP` (NBT-AAD's `sppRequestHolds`); the Manager matches
+registered names only, so `NF_AA_GAP_SERVICE=SPP` fails until it accepts
+`SPP` too.
 
 1. With WLAN already enabled, record the operating channel (the driver has
    5 GHz tables, while `uaputl` enforces 2.4 GHz and stock `hostapd.conf` uses
