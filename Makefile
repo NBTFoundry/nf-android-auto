@@ -360,8 +360,8 @@ $(OBJ_DIR)/qnx-aad/%.o: $(AAD_DIR)/%.c $(call stamp,qnx-aad)
 	@mkdir -p $(dir $@)
 	$(AAD_C_COMPILE) -MMD -MP -c $< -o $@
 
-$(QNX_DAEMON)-unstripped: $(AAD_OBJS) $(NBT_SDK_QNX_LIBS)
-	$(call nbt_qnx_link,$@,$(AAD_OBJS) $(NBT_SDK_TLS_QNX_LIBS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-qnx.a,$(AAD_LDLIBS))
+$(QNX_DAEMON)-unstripped: $(AAD_OBJS) $(NBT_SDK_QNX_LIBS) $(NBT_SDK_H264_QNX_LIBS)
+	$(call nbt_qnx_link,$@,$(AAD_OBJS) $(NBT_SDK_TLS_QNX_LIBS) $(NBT_SDK_LIB_DIR)/libnbt-sdk-qnx.a $(NBT_SDK_H264_QNX_LIBS),$(AAD_LDLIBS))
 
 $(QNX_DAEMON): $(QNX_DAEMON)-unstripped
 	$(NBT_LLVM_BIN)/llvm-strip -o $@ $<
