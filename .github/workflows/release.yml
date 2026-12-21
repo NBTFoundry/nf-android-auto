@@ -35,7 +35,7 @@ jobs:
 
   release:
     needs: pins
-    uses: NBTFoundry/manager/.github/workflows/app-release.yml@599a5e0b29dce32695edccb599fde102a70f000f # manager 0.51.0: package-args-x86
+    uses: NBTFoundry/manager/.github/workflows/app-release.yml@8fedb1ab0efbb06504a0ee490fb5a13fa9983162 # manager 0.51.0 + every release a pre-release unless prerelease: false
     permissions:
       contents: write
       packages: read
