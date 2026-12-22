@@ -197,8 +197,3 @@ cannot be read, Automatic keeps the historical Wi-Fi Direct default. Explicit
 `wifi-direct`, `wifi-hotspot` and `usb` choices are preserved on updates and never
 changed by pairing another phone. Manager's listeners remain independent of this
 application setting. Release Manager USB before starting wired Android Auto.
-
-## Shared HUD for other apps
-
-The [optional HUD renderer](hud/README.md) builds separately and uses
-the same cluster drivers. It can run without Android Auto or a phone.

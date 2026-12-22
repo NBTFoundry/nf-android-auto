@@ -224,7 +224,7 @@ host: $(HOST_APP) $(UNIT_TEST) $(MANAGED_PATHS_TEST) $(MOST_BRIDGE_TEST) $(SDK_V
 	$(AUDIO_SEAMS_TEST) $(PANEL_MANAGED_TEST) $(SOMEIP_LINK_TEST) $(CLUSTER_AUTO_TEST) $(TLS_SEAM_TEST) \
 	$(DSI_BRIDGE_TEST) $(USB_MANAGED_TEST) $(FAVOURITE_CAPTURE_TEST) $(WIFI_RETRY_TEST) $(WIFI_RECONNECT_TEST)
 
-test: host check-protocol check-text hud-test
+test: host check-protocol check-text
 	$(UNIT_TEST)
 	$(MANAGED_PATHS_TEST)
 	$(MOST_BRIDGE_TEST)
@@ -454,37 +454,3 @@ $(call nbt_stamp,$(call stamp,host),$(HOST_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,asan),$(ASAN_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,qnx),$(QNX_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
 $(call nbt_stamp,$(call stamp,qnx-aad),$(AAD_CXX_COMPILE) | $(AAD_C_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
-
-# Separate optional HUD renderer. No projection daemon or connected phone.
-HUD_DRIVER := cluster/j29_client cluster/j29_display cluster/hud6wa_display cluster/hud_terminal most/client most/bridge dsi_client dsi_bridge cluster/video/sixwb_bus
-HUD_OBJ := $(addprefix $(OBJ_DIR)/qnx-aad/src/,$(addsuffix .o,$(HUD_DRIVER)))
-$(OBJ_DIR)/hud-main.o: hud/main.cpp hud/panel.hpp hud/map.hpp $(call stamp,qnx-aad)
-	@mkdir -p $(dir $@)
-	$(AAD_CXX_COMPILE) -MMD -MP -c $< -o $@
--include $(OBJ_DIR)/hud-main.d
-$(BUILD_DIR)/nbt-hud: $(OBJ_DIR)/hud-main.o $(HUD_OBJ) $(NBT_SDK_QNX_LIBS)
-	$(call nbt_qnx_link,$@-unstripped,$(filter %.o %.a,$^),$(AAD_LDLIBS))
-	$(NBT_LLVM_BIN)/llvm-strip -o $@ $@-unstripped
-.PHONY: hud
-hud: $(BUILD_DIR)/nbt-hud
-.PHONY: hud-test hud-check hud-package
-hud-test: $(BUILD_DIR)/hud-test
-	$<
-$(BUILD_DIR)/hud-test: $(NBT_SDK_ROOT)/include/nbt/hud_wire.h hud/test.cpp hud/panel.hpp hud/map.hpp $(addprefix $(AAD_DIR)/src/,$(addsuffix .cpp,cluster/j29_display cluster/hud6wa_display cluster/hud_terminal most/client)) $(AAD_DIR)/tests/fake_dsi_client.cpp
-	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w $(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) $(filter %.cpp,$^) -lpthread -o $@
-hud-check: hud hud-test
-	$(PYTHON) $(NBT_SDK_ROOT)/tools/check_qnx_imports.py --sysroot "$(QNX65_SP1_SYSROOT)" \
-		--readelf $(NBT_MOD_READELF) $(BUILD_DIR)/nbt-hud-unstripped
-hud-package: hud-check
-	$(PYTHON) $(NBT_MGR_DIR)/tools/package.py @hud/package.args --version "$(APP_VERSION)" \
-		--sequence "$(APP_SEQ)" --key "$(APP_KEY)" --output $(BUILD_DIR)/hud-$(APP_VERSION).nbt $(BUILD_DIR)/nbt-hud
-
-# Exercise the renderer lifecycle on the host without a car or a route.
-$(BUILD_DIR)/hud-host: $(NBT_SDK_ROOT)/include/nbt/hud_wire.h hud/main.cpp hud/panel.hpp hud/map.hpp $(addprefix $(AAD_DIR)/src/,$(addsuffix .cpp,$(HUD_DRIVER))) $(NBT_SDK_HOST_LIBS)
-	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++11 -O1 -g -w -DNBT_MOST_BRIDGE -DNBT_MANAGER_ONLY -DNBT_SOMEIP_LINK -DNBT_DSI_BRIDGE \
-		$(AAD_SEAMS) -I$(AAD_DIR)/src -I$(AAD_DIR)/include $(NBT_SDK_INC) $(filter %.cpp,$^) $(NBT_SDK_HOST_LIBS) $(NBT_SDK_HOST_LDLIBS) -ldl -o $@
-.PHONY: hud-integration
-hud-integration: $(BUILD_DIR)/hud-host
-	PYTHONPATH=$(NBT_MGR_DIR)/tests HUD_HOST=$< $(PYTHON) hud/integration.py
