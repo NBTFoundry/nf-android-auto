@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+# Android Auto's texts, pt (en.txt defines the keys).
+
+starting = A iniciar
+running = Em execução
+connected_wifi = Ligado (Wi-Fi)
+connected_usb = Ligado (USB)
+connected = Ligado
+connecting = A ligar
+waiting = À espera do telemóvel
+no_wifi_usb_only = Sem Wi-Fi: só USB
+no_wifi_or_usb = Sem Wi-Fi nem USB
+check_coding = Verifique a codificação do Wi-Fi
+repair_wifi = Volte a emparelhar o telemóvel (Wi-Fi)
+repair_bt = Volte a emparelhar o telemóvel (Bluetooth)
+no_group_name = Grupo Wi-Fi sem nome
+connect_bt = Ligue o telemóvel (Bluetooth)
+
+hint_coding = O carro recusou a ligação do Android Auto (verifique a codificação)
+hint_no_join = O telemóvel não se ligou ao Wi-Fi do carro: esqueça o carro no telemóvel e volte a emparelhar
+hint_bt = Bluetooth ligado, mas sem ligação ao Android Auto: esqueça o carro no telemóvel e volte a emparelhar
+hint_no_wifi = O Wi-Fi do carro não está disponível: ligue por USB
+hint_no_ssid = O grupo Wi-Fi Direct não tem nome
+hint_no_phone = Ligue o telemóvel ao carro por Bluetooth
+
+restarting = A reiniciar o Android Auto
+restart = Reiniciar o Android Auto
+connection = Ligação: {1}
+wifi_direct = Wi-Fi Direct
+wifi_hotspot = Zona Wi-Fi (CarPlay)
+usb = USB

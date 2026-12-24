@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MPL-2.0
+# Android Auto's texts, pl (en.txt defines the keys).
+
+# What the daemon's status says. The English is also the car's status line
+# (NBT Manager shows 24 printable ASCII characters there, tests/adapter_test.cpp);
+# the phone page shows the language set in NBT Manager.
+starting = Uruchamianie
+running = Działa
+connected_wifi = Połączono (Wi-Fi)
+connected_usb = Połączono (USB)
+connected = Połączono
+connecting = Łączenie
+waiting = Oczekiwanie na telefon
+no_wifi_usb_only = Brak Wi-Fi: tylko USB
+no_wifi_or_usb = Brak Wi-Fi i USB
+check_coding = Sprawdź kodowanie Wi-Fi
+repair_wifi = Sparuj telefon ponownie (Wi-Fi)
+repair_bt = Sparuj telefon ponownie (Bluetooth)
+no_group_name = Brak nazwy grupy Wi-Fi
+connect_bt = Połącz telefon (Bluetooth)
+
+# Why a waiting phone is stuck: the phone page, under the status.
+hint_coding = Samochód odrzucił połączenie Android Auto (sprawdź kodowanie)
+hint_no_join = Telefon nie połączył się z Wi-Fi samochodu: usuń parowanie i sparuj ponownie
+hint_bt = Bluetooth połączony, ale Android Auto nie: usuń parowanie i sparuj ponownie
+hint_no_wifi = Wi-Fi samochodu jest niedostępne: połącz przez USB
+hint_no_ssid = Wi-Fi Direct nie ma nazwy grupy
+hint_no_phone = Połącz telefon z samochodem przez Bluetooth
+
+# The phone page (Car > Android Auto in the NBT Manager phone app).
+restarting = Ponowne uruchamianie Android Auto
+restart = Uruchom ponownie Android Auto
+connection = Połączenie: {1}
+wifi_direct = Wi-Fi Direct
+wifi_hotspot = Hotspot Wi-Fi (CarPlay)
+usb = USB

@@ -258,10 +258,10 @@ check-protocol:
 	$(PYTHON) tools/check_protocol.py --upstream $(AAD_DIR)
 	$(PYTHON) tools/package_args.py --check release/package.base src/settings.def $(AAD_DIR) $(PACKAGE_ARGS)
 
-# The phone page's texts (src/text/*.txt, seven languages) into src/aa_text.hpp
+# The phone page's texts (src/text/*.txt, every language) into src/aa_text.hpp
 # and src/aa_text.cpp, with the SDK's generator (its docs/ui.md, "Texts"):
 # make text after changing one; make check-text (in make test) fails when stale.
-TEXT_ARGS := --catalog src/text --header src/aa_text.hpp --source src/aa_text.cpp \
+TEXT_ARGS := --all --catalog src/text --header src/aa_text.hpp --source src/aa_text.cpp \
 	--include aa_text.hpp --namespace aa --guard NF_AA_TEXT_HPP
 text:
 	$(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py $(TEXT_ARGS)

@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MPL-2.0
+# Android Auto's texts, zh-TW (en.txt defines the keys).
+
+# What the daemon's status says.
+starting = 正在啟動
+running = 執行中
+connected_wifi = 已連線（Wi-Fi）
+connected_usb = 已連線（USB）
+connected = 已連線
+connecting = 正在連線
+waiting = 正在等待手機
+no_wifi_usb_only = 沒有 Wi-Fi：僅 USB
+no_wifi_or_usb = 沒有 Wi-Fi 也沒有 USB
+check_coding = 請檢查 Wi-Fi 編碼
+repair_wifi = 請重新配對手機（Wi-Fi）
+repair_bt = 請重新配對手機（藍牙）
+no_group_name = 沒有 Wi-Fi 群組名稱
+connect_bt = 請連接手機（藍牙）
+
+# Why a waiting phone is stuck: the phone page, under the status.
+hint_coding = 車輛拒絕了 Android Auto 連線（請檢查編碼）
+hint_no_join = 手機未加入車輛的 Wi-Fi：請刪除配對後重新配對
+hint_bt = 藍牙已連線，但 Android Auto 未連線：請刪除配對後重新配對
+hint_no_wifi = 無法使用車輛的 Wi-Fi：請以 USB 連接
+hint_no_ssid = Wi-Fi Direct 沒有群組名稱
+hint_no_phone = 請以藍牙將手機連接到車輛
+
+# The phone page (Car > Android Auto in the NBT Manager phone app).
+restarting = 正在重新啟動 Android Auto
+restart = 重新啟動 Android Auto
+connection = 連線方式：{1}
+wifi_direct = Wi-Fi Direct
+wifi_hotspot = Wi-Fi 熱點（CarPlay）
+usb = USB

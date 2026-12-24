@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+# Android Auto's texts, cs (en.txt defines the keys).
+
+starting = Spouštění
+running = Běží
+connected_wifi = Připojeno (Wi-Fi)
+connected_usb = Připojeno (USB)
+connected = Připojeno
+connecting = Připojování
+waiting = Čekání na telefon
+no_wifi_usb_only = Bez Wi-Fi: jen USB
+no_wifi_or_usb = Není Wi-Fi ani USB
+check_coding = Zkontrolujte kódování Wi-Fi
+repair_wifi = Spárujte telefon znovu (Wi-Fi)
+repair_bt = Spárujte telefon znovu (Bluetooth)
+no_group_name = Chybí název skupiny Wi-Fi
+connect_bt = Připojte telefon (Bluetooth)
+
+hint_coding = Auto odmítlo spojení Android Auto (zkontrolujte kódování)
+hint_no_join = Telefon se nepřipojil k Wi-Fi auta: zrušte párování a spárujte ho znovu
+hint_bt = Bluetooth je připojeno, Android Auto ne: zrušte párování a spárujte telefon znovu
+hint_no_wifi = Wi-Fi auta není dostupná: připojte telefon přes USB
+hint_no_ssid = Wi-Fi Direct nemá název skupiny
+hint_no_phone = Připojte telefon k autu přes Bluetooth
+
+restarting = Android Auto se restartuje
+restart = Restartovat Android Auto
+connection = Připojení: {1}
+wifi_direct = Wi-Fi Direct
+wifi_hotspot = Wi-Fi hotspot (CarPlay)
+usb = USB
