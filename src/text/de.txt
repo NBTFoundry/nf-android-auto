@@ -17,9 +17,9 @@ no_group_name = Kein WLAN-Gruppenname
 connect_bt = Telefon verbinden (Bluetooth)
 
 hint_coding = Das Fahrzeug hat die Android-Auto-Verbindung abgelehnt (Codierung prüfen)
-hint_no_join = Das Telefon ist dem WLAN des Fahrzeugs nicht beigetreten: entfernen und neu koppeln
-hint_bt = Bluetooth verbunden, keine Android-Auto-Verbindung: entfernen und neu koppeln
-hint_no_wifi = Kein WLAN des Fahrzeugs verfügbar: über USB verbinden
+hint_no_join = Das Telefon hat sich nicht mit dem Fahrzeug-WLAN verbunden: Kopplung löschen und neu koppeln
+hint_bt = Bluetooth verbunden, aber nicht Android Auto: Kopplung löschen und neu koppeln
+hint_no_wifi = Kein Fahrzeug-WLAN verfügbar: über USB verbinden
 hint_no_ssid = Wi-Fi Direct hat keinen Gruppennamen
 hint_no_phone = Verbinden Sie Ihr Telefon per Bluetooth mit dem Fahrzeug
 

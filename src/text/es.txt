@@ -2,25 +2,25 @@
 # Android Auto's texts, es (en.txt defines the keys).
 
 starting = Iniciando
-running = En marcha
+running = En ejecución
 connected_wifi = Conectado (Wi-Fi)
 connected_usb = Conectado (USB)
 connected = Conectado
 connecting = Conectando
 waiting = Esperando el teléfono
 no_wifi_usb_only = Sin Wi-Fi: solo USB
-no_wifi_or_usb = Ni Wi-Fi ni USB
+no_wifi_or_usb = Sin Wi-Fi ni USB
 check_coding = Revisa la codificación Wi-Fi
 repair_wifi = Vuelve a vincular el teléfono (Wi-Fi)
 repair_bt = Vuelve a vincular el teléfono (Bluetooth)
 no_group_name = Grupo Wi-Fi sin nombre
 connect_bt = Conecta el teléfono (Bluetooth)
 
-hint_coding = El coche rechazó el enlace de Android Auto (revisa la codificación)
-hint_no_join = El teléfono no se unió al Wi-Fi del coche: olvídalo y vuelve a vincularlo
-hint_bt = Bluetooth conectado, sin enlace de Android Auto: olvida y vuelve a vincular
-hint_no_wifi = No hay Wi-Fi del coche disponible: conecta por USB
-hint_no_ssid = Wi-Fi Direct no tiene nombre de grupo
+hint_coding = El coche rechazó la conexión de Android Auto (revisa la codificación)
+hint_no_join = El teléfono no se conectó al Wi-Fi del coche: olvídalo y vuelve a vincularlo
+hint_bt = Bluetooth conectado, pero Android Auto no: olvida el teléfono y vuelve a vincularlo
+hint_no_wifi = El Wi-Fi del coche no está disponible: conecta por USB
+hint_no_ssid = El grupo Wi-Fi Direct no tiene nombre
 hint_no_phone = Conecta tu teléfono al coche por Bluetooth
 
 restarting = Reiniciando Android Auto
