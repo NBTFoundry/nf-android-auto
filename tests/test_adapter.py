@@ -757,8 +757,15 @@ class AdapterTest(unittest.TestCase):
     # ---- the phone page (src/phone_page.cpp) ----
 
     def page(self):
-        with open(self.page_path) as f:
-            return f.read()
+        """The page, as NBT Manager's worker reads it: until two reads agree. The
+        application rewrites it in place, so one read may catch it halfway."""
+        last = None
+        while True:
+            with open(self.page_path, "rb") as f:
+                now = f.read()
+            if now == last:
+                return now.decode()
+            last = now
 
     def tap(self, widget, value=""):
         """The phone's tap, as NBT Manager's worker writes it."""
