@@ -35,10 +35,15 @@ using nbt::app::monotonic_ms;
 
 namespace {
 
-const unsigned kStartAnswerMs = 4500; /* the manager wants readiness within 5 s */
+/* Readiness, from this process's start: NBT Manager 0.60.9 waits 15 s for it (a slow disk, a daemon
+ * of an earlier start to stop first), older ones 5 s and then stop this process themselves. */
+const unsigned kStartAnswerMs = 14000;
 const unsigned kPingEveryMs = 2000;
 const unsigned kPingTimeoutMs = 500;
-const int kPingMissesMax = 3; /* then the daemon is taken as hung */
+const unsigned kPingAgainMs = 500; /* after a missed answer */
+/* Without an answer for so long the daemon is taken as hung. The heartbeat goes on until then: a
+ * busy unit's daemon that paused for 2.6 s ended Android Auto and its sound. */
+const unsigned kDaemonSilentMs = 10000;
 const unsigned kLoopMs = 100;
 /* A restart from the phone: "quit", SIGTERM, SIGKILL as Daemon::stop()
  * does, then the new daemon's first answer, all without missing a
@@ -65,11 +70,12 @@ int run_check(Lifecycle& lc, aa::Daemon& daemon) {
 
 /* A daemon already on the port: one this adapter left behind is stopped; any
  * other (a hand or NBTApps install) is left alone and this start fails. */
-bool claim_port(Lifecycle& lc, aa::Daemon& daemon) {
+bool claim_port(Lifecycle& lc, aa::Daemon& daemon, uint64_t ready_by) {
   if (!daemon.answers(300)) return true;
   if (daemon.answering_is_ours()) {
     log_info("a daemon from an earlier start still runs: stopping it");
-    return daemon.quit_answering(10000);
+    const uint64_t now = monotonic_ms();
+    return now < ready_by && daemon.quit_answering(static_cast<unsigned>(ready_by - now));
   }
   log_info("another NBT-AAD daemon answers on the control port: stop that install first");
   lc.send_status(monotonic_ms(), "Another install runs");
@@ -77,9 +83,8 @@ bool claim_port(Lifecycle& lc, aa::Daemon& daemon) {
 }
 
 /* Waits for the new daemon's first answer. */
-bool await_answer(Lifecycle& lc, aa::Daemon& daemon) {
-  const uint64_t deadline = monotonic_ms() + kStartAnswerMs;
-  while (monotonic_ms() < deadline && !lc.stopping()) {
+bool await_answer(Lifecycle& lc, aa::Daemon& daemon, uint64_t ready_by) {
+  while (monotonic_ms() < ready_by && !lc.stopping()) {
     int status = 0;
     if (!daemon.running(&status)) {
       log_info("daemon ended while starting, status 0x%x", static_cast<unsigned>(status));
@@ -87,7 +92,7 @@ bool await_answer(Lifecycle& lc, aa::Daemon& daemon) {
     }
     if (daemon.ping(kPingTimeoutMs)) return true;
   }
-  log_info("daemon did not answer within %u ms", kStartAnswerMs);
+  log_info("daemon did not answer within %u ms of the start", kStartAnswerMs);
   return false;
 }
 
@@ -148,8 +153,9 @@ bool restart_step(Restart& r, aa::Daemon& daemon, aa::ListenerWatch& listener, c
 }
 
 /* The started daemon, until it ends or the manager stops the application. */
-int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* const* env) {
-  if (!await_answer(lc, daemon) || !lc.send_ready()) {
+int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* const* env,
+          uint64_t ready_by) {
+  if (!await_answer(lc, daemon, ready_by) || !lc.send_ready()) {
     daemon.stop();
     return 1;
   }
@@ -160,8 +166,8 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
   Restart restart = {Restart::kNone, 0, false, false};
   int taken_restarts = 0;
   bool taken_reported = false;
-  int misses = 0;
-  uint64_t last_ping = monotonic_ms();
+  uint64_t last_ping = monotonic_ms(), last_answer = last_ping;
+  bool missed = false;
   while (!lc.stopping()) {
     const bool restarting = restart.step != Restart::kNone;
     phone.show(aa::current_status(aa::T_STARTING), lc.settings(), restarting, aa::current_hint());
@@ -178,8 +184,8 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
         return 1;
       }
       if (restart.step == Restart::kNone) {
-        misses = 0;
-        last_ping = monotonic_ms();
+        missed = false;
+        last_ping = last_answer = monotonic_ms();
       } else {
         usleep(kLoopMs * 1000);
       }
@@ -211,24 +217,29 @@ int watch(Lifecycle& lc, aa::Daemon& daemon, aa::ListenerWatch& listener, char* 
                  kTakenRestartsMax);
       }
     }
-    if (now - last_ping >= kPingEveryMs) {
+    if (now - last_ping >= (missed ? kPingAgainMs : kPingEveryMs)) {
       last_ping = now;
-      misses = daemon.ping(kPingTimeoutMs) ? 0 : misses + 1;
-      if (misses >= kPingMissesMax) {
+      const bool answered = daemon.ping(kPingTimeoutMs);
+      if (answered) last_answer = now;
+      if (answered != !missed) {
+        log_info(answered ? "daemon answers again" : "daemon did not answer in time");
+        missed = !answered;
+      }
+      if (now - last_answer >= kDaemonSilentMs) {
         log_info("daemon stopped answering");
         daemon.stop();
         return 1;
       }
     }
     /* The status line is English (NBT Manager shows printable ASCII there). */
-    if (misses == 0) lc.tick(now, aa::english(aa::current_status(aa::T_RUNNING)), NULL);
+    lc.tick(now, aa::english(aa::current_status(aa::T_RUNNING)), NULL);
     usleep(kLoopMs * 1000);
   }
   daemon.stop();
   return 0;
 }
 
-int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
+int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir, uint64_t ready_by) {
   aa::DaemonSettings settings;
   if (!aa::daemon_settings(lc.settings(), &settings)) {
     log_info("settings table does not apply");
@@ -415,8 +426,8 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
   /* What the daemon logged before this start is not read. */
   aa::ListenerWatch listener;
   listener.reset();
-  if (!claim_port(lc, daemon) || !daemon.start(settings.env)) return 1;
-  const int rc = watch(lc, daemon, listener, settings.env);
+  if (!claim_port(lc, daemon, ready_by) || !daemon.start(settings.env)) return 1;
+  const int rc = watch(lc, daemon, listener, settings.env, ready_by);
   aa::copy_daemon_log(); /* what it did, for the log the phone app shares */
   return rc;
 }
@@ -424,6 +435,7 @@ int run_user(Lifecycle& lc, aa::Daemon& daemon, const char* data_dir) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  const uint64_t ready_by = monotonic_ms() + kStartAnswerMs;
   nbt::app::log_init("android-auto");
   Lifecycle lc;
   if (const int rc = lc.init(argc, argv)) return rc;
@@ -437,7 +449,7 @@ int main(int argc, char** argv) {
   }
   aa::Daemon daemon;
   if (!daemon.install(data_dir)) return 1;
-  const int rc = lc.is_check_mode() ? run_check(lc, daemon) : run_user(lc, daemon, data_dir);
+  const int rc = lc.is_check_mode() ? run_check(lc, daemon) : run_user(lc, daemon, data_dir, ready_by);
   lc.close_fds();
   return rc;
 }

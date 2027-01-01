@@ -212,6 +212,44 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("stopped answering", out)
 
+    def test_a_daemon_that_pauses_keeps_android_auto(self):
+        # A busy unit: the manager ends an application silent for 3 s, and a daemon that stood
+        # still for 2.6 s was enough.
+        proc, ready_r = self.launch()
+        self.assertEqual(read_byte(ready_r, 5), b"R")
+        pid = self.records("start")[0]["pid"]
+        silences = []
+        for pause in (3.0, 6.0):
+            self.beats(ready_r, 0.5)
+            os.kill(pid, signal.SIGSTOP)
+            silences.append(self.beats(ready_r, pause))
+            os.kill(pid, signal.SIGCONT)
+            silences.append(self.beats(ready_r, 2.5))
+        self.assertLess(max(silences), 2.0, silences)
+        self.assertIsNone(proc.poll())
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("daemon answers again"), 2, out)
+
+    def beats(self, fd, seconds):
+        """The longest time without a heartbeat in the next `seconds`."""
+        last, end, longest = time.monotonic(), time.monotonic() + seconds, 0.0
+        while time.monotonic() < end:
+            if select.select([fd], [], [], max(0.0, end - time.monotonic()))[0]:
+                if not os.read(fd, 256):
+                    return seconds
+                longest, last = max(longest, time.monotonic() - last), time.monotonic()
+        return max(longest, time.monotonic() - last)
+
+    def test_a_daemon_that_answers_late_still_starts(self):
+        # A slow disk: 15 s to be ready since NBT Manager 0.60.9.
+        proc, ready_r = self.launch(mode="late")
+        self.assertEqual(read_byte(ready_r, 9), b"R")
+        proc.send_signal(signal.SIGTERM)
+        code, out = self.finish(proc)
+        self.assertEqual(code, 0, out)
+
     def test_silent_daemon_never_becomes_ready(self):
         proc, ready_r = self.launch(mode="silent")
         code, out = self.finish(proc, timeout=30)

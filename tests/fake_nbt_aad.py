@@ -10,7 +10,7 @@ the adapter uses (src/protocol.hpp), driven by the environment.
   and the files in NBT_DATA_DIR, to NF_AA_FAKE_LOG as JSON lines; ends on
   "quit" or SIGTERM.
 - NF_AA_FAKE modes: silent (never answers), crash (exits 3 after 1 s), hang
-  (stops answering after 1 s), stubborn (ignores "quit" and SIGTERM),
+  (stops answering after 1 s), late (answers after 6 s only), stubborn (ignores "quit" and SIGTERM),
   connected (reports a Wi-Fi session), taken (at its first start in
   NF_AA_SHMEM_DIR: leaves a child process behind, as one holding its old
   listener, and logs that the Android Auto port is taken).
@@ -162,7 +162,8 @@ def main():
         log(event="word", word=word)
         daemon_log("[Main] word %s" % word)
         if word == "ping":
-            silent = MODE == "silent" or (MODE == "hang" and time.monotonic() - started > 1.0)
+            age = time.monotonic() - started
+            silent = MODE == "silent" or (MODE == "hang" and age > 1.0) or (MODE == "late" and age < 6.0)
             if not silent:
                 sock.sendto(b"pong", peer)
         elif word.startswith("fake-overlay "):
